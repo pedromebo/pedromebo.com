@@ -2,9 +2,12 @@
 title: 'Cómo funciona DeepSeek R1: Explicando todos sus componentes claves y sus consecuencias'
 description: 'Aprende cómo funciona el modelo DeepSeek R1 y sus componentes como Chain of Thought, Reinforcement Learning, Reward Modeling y Distillation'
 publishedAt: '2025-02-03'
+author: 'Pedro Medinilla'
 banner: 'deepseek_r1_learn_banner'
+image: 'deepseek_r1_learn_banner'
 tags: 'llms,ia,deepseek,razonamiento'
 translated_slug: en-how-deepseek-r1-works
+slug: \'como-funciona-deepseek-r1\'
 ---
 
 > **TL;DR (Resumen ejecutivo):** **DeepSeek-R1** es un modelo de razonamiento de código abierto que iguala a OpenAI o1 combinando cadenas de pensamiento (*Chain of Thought*), aprendizaje por refuerzo a gran escala mediante **GRPO** (*Group Relative Policy Optimization*) y datos de arranque en frío (*cold-start SFT*). Su variante **DeepSeek-R1-Zero** demuestra que el razonamiento emergente (*aha moment*) y la autoverificación pueden surgir solo con RL puro sin supervisión previa, permitiendo además destilar estas capacidades a modelos densos de 1.5B a 70B parámetros.
@@ -15,7 +18,7 @@ Este artículo explora cómo el uso de cadenas de pensamiento (Chain of Thought)
 
 ## Tipos de modelos de DeepSeek R1
 
-El pasado 20 de enero DeepSeek lanzó sus modelos DeepSeek-R1 y DeepSeek-R1-Zero. Dos nuevos modelos de razonamiento que consiguen mejorar los resultados de OpenAI o1 en algunos benchmarks.
+El pasado 20 de enero DeepSeek publicó su investigación formal en el paper [DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) y la arquitectura base de [DeepSeek-V3](https://arxiv.org/abs/2412.19437). Dos nuevos modelos de razonamiento que consiguen mejorar los resultados de OpenAI o1 en algunos benchmarks.
 
 En palabras de los desarrolladores ([Extracto extraído del paper](https://github.com/deepseek-ai/DeepSeek-R1/blob/main/DeepSeek_R1.pdf)):
 
@@ -378,3 +381,6 @@ Si la AGI es un beneficio o un peligro para la humanidad, solo el tiempo lo dir�
 
 ### ¿Puedo ejecutar DeepSeek R1 en local?
 El modelo completo **DeepSeek-R1 (671B MoE)** requiere infraestructura empresarial multi-GPU, pero el equipo publicó **6 modelos densos destilados** (de **1.5B, 7B, 8B, 14B, 32B y 70B** parámetros basados en Qwen y Llama) que conservan gran parte del razonamiento y pueden ejecutarse localmente con herramientas como Ollama, vLLM o Docker Model Runner.
+
+---
+*Metodología técnica: redactada, contrastada y verificada en entornos de desarrollo reales. Puedes conocer más sobre [mi experiencia y proyectos](/about) o [contactarme directamente aquí](/contact).*

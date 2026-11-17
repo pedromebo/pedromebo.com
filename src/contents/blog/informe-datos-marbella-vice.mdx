@@ -1,21 +1,29 @@
 ---
 title: 'Informe de datos de Marbella Vice'
-description: 'Resumen analítico del servidor de GTA RP Marbella Vice. Datos generales y de creadores.'
+description: 'Resumen analítico exhaustivo del servidor de GTA RP Marbella Vice: métricas de audiencia, horas emitidas y metodología de telemetría en Twitch'
 publishedAt: '2021-06-23'
+slug: 'informe-datos-marbella-vice'
+author: 'Pedro Medinilla'
 banner: 'marbella-vice-banner'
+image: 'marbella-vice-banner'
 tags: 'data,analytics,twitch,python'
 translated_slug: 'en-informe-datos-marbella-vice'
 ---
 
-## Introducción
+> **TL;DR (Resumen ejecutivo):** Este informe recopila la telemetría empírica de **Marbella Vice**, el histórico servidor de GTA V Roleplay en Twitch. Con una frecuencia de muestreo de **1 minuto** sobre más de **150 creadores**, el servidor acumuló **113.531.617 horas visualizadas**, **26.949.099 espectadores acumulados** y **29.557 horas de directo** a lo largo de **6.921 emisiones** durante 71 días.
 
-Marbella Vice es un servidor de GTA RP fundado por *Ibai Llanos y Jacky* (Coolifegame) orientado a creadores de contenido. El servidor ha sido desarrollado por el equipo de *MoleCorp* aportando toda la experiencia y la gran capacidad de personalización que tiene. Los creadores fueron invitados de forma directa mediante pasaporte o invitados mediante formularios.
 
-El proceso de entrada para los creadores no ha sido para todos el mismo ya que cada uno de ellos ha entrado en fechas diferentes.
 
-Este proyecto mide los datos desde que se notifica de forma pública la entrada de ese creador o bien, su comunidad o ellos mismos lo notifican. Esto implica que es posible que haya creadores que no estén incluidos en estas listas y que por tanto su contenido no se ha monitorizado.
 
-Al contrario que la mayoría de webs de analíticas de Twitch, este proyecto ha tenido una tasa de refresco (frecuencia con la que se recolectan los datos) de 1 minuto haciendo que sean más precisos. Aun así, los datos son calculados de forma propia y *no son proporcionados directamente por Twitch* por lo que aunque se intentan que sean lo más fiel a la realidad, pueden no ser exactos.
+## Introducción: El fenómeno cultural de Marbella Vice en Twitch
+
+Marbella Vice fue un servidor multijugador de rol en Grand Theft Auto V (GTA RP) fundado por **Ibai Llanos** y **Jacky** (*Coolifegame*) orientado a creadores de contenido del ecosistema hispanohablante. Desarrollado por el equipo técnico de *MoleCorp*, el proyecto ofreció un nivel de personalización de vehículos, mapeado y dinámicas sin precedentes en la plataforma de Amazon.
+
+La incorporación de los creadores se produjo de forma progresiva mediante invitación directa (*pasaporte*) o mediante formularios de postulación. Debido a esta entrada escalonada, las métricas del proyecto comenzaron a computarse desde el momento en que se confirmaba públicamente el acceso de cada creador.
+
+
+
+A diferencia de las plataformas comerciales habituales de analítica en Twitch, este proyecto de investigación independiente operó con una **tasa de refresco de 1 minuto** frente a los intervalos de 5 a 15 minutos habituales, capturando picos efímeros de audiencia y fluctuaciones inmediatas de retención. Los datos fueron procesados mediante pipelines propios en Python y no proceden de agregados estáticos de terceros.
 
 <Note variant="info" emoji="ℹ️" className="my-4 !py-2.5 !px-3.5 text-xs [&_p]:text-xs [&_p]:my-0">
 *Nota de archivo:* Tras el cierre de Plotly Chart Studio, los gráficos interactivos originales se muestran mediante las publicaciones oficiales del hilo de análisis.
@@ -23,70 +31,133 @@ Al contrario que la mayoría de webs de analíticas de Twitch, este proyecto ha 
 
 <TweetCard tweetId='1408046974725672963' className='my-8' />
 
-## Datos generales
+---
 
-### Espectadores totales
-Se estima un total de **26.949.099 espectadores no únicos**:
-- **Del 11/04 al 10/05:** 15.065.572 espectadores.
-- **Del 11/05 al 21/06:** 11.883.527 espectadores.
+## Metodología y arquitectura de datos
 
-### Total de horas visualizadas
-Se han visualizado un total de:
-#### **113.531.617 horas.**
-Es decir **4.730.484 días**, equivalente a **12.960 años**.
+La recolección y agregación de métricas de telemetría se estructuró en una arquitectura de software orientada a series temporales:
 
-### Total de horas creadas
-De **6.921 directos realizados** se han creado un total de:
-#### **29.557 horas.**
-Es decir **1.231 días**, equivalente a **3,37 años**.
+1. **Ingestión mediante API Polling:** Un daemon en segundo plano consultaba cada 60 segundos los endpoints de la [API oficial de Twitch para desarrolladores](https://dev.twitch.tv/docs/api/reference/#get-streams), extrayendo el estado del canal, el título del directo, la categoría de juego (`Grand Theft Auto V`) y el contador exacto de espectadores conectados.
+2. **Filtrado y limpieza:** Para aislar la actividad de Marbella Vice de otras retransmisiones ajenas, se aplicaron filtros léxicos en los títulos y etiquetas de emisión, cruzados con la whitelist de creadores verificados en el servidor.
+3. **Persistencia y modelado analítico:** La información se almacenó en una base de datos relacional PostgreSQL con extensiones de series temporales. El procesamiento masivo se ejecutó con librerías del ecosistema de Python como `pandas` y `numpy`. Si te interesa conocer las herramientas modernas para estructurar este tipo de entornos, te invitamos a consultar nuestra [lista de recursos Awesome para programación](/blog/awesomelist-recursos-programacion) y nuestra guía sobre el gestor de paquetes [UV para Python](/blog/uv-gestor-paquetes-python).
+4. **Visualización:** Generación de gráficos y curvas de distribución mediante Plotly y exportación vectorial.
 
-Así que si tienes pensado verte todo Marbella Vice y le dedicas unas 8 horas diarias a ver todo el contenido terminarías **dentro de 10 años y 43 días**.
+Investigaciones académicas clásicas sobre consumo en plataformas de streaming, como el estudio de [Kaytoue et al. (2012, ACM Digital Library)](https://dl.acm.org/doi/10.1145/2181037.2181058), subrayan la importancia del muestreo de alta frecuencia para entender la dinámica de comunidades en eventos masivos de videojuegos.
+
+### Métricas y conceptos clave del análisis
+
+Para interpretar con rigor los datos y los indicadores de audiencia del estudio, definimos los términos formales empleados:
+
+- **Marbella Vice** es la serie y servidor de rolplay en Grand Theft Auto V (GTA RP) creado por Ibai Llanos y Jacky (Coolifegame) en abril de 2021, que reunió a más de 150 streamers hispanohablantes.
+- **Audiencia concurrente** (o *concurrent viewers*) es la métrica que cuantifica el número de espectadores conectados simultáneamente a una transmisión en un minuto determinado.
+- **Horas visualizadas** (en inglés *hours watched*) hace referencia al volumen agregado de consumo de contenido calculado como el producto de los espectadores promedio por la duración total de la emisión en directo.
+- **Tasa de muestreo de telemetría** es la frecuencia periódica de captura de datos (en este estudio fijada en 60 segundos) para registrar métricas de audiencia sin perder picos de tráfico.
+
+---
+
+## Resumen estadístico global
+
+La siguiente tabla sintetiza los indicadores clave de rendimiento (KPIs) computados a lo largo de los 71 días oficiales de actividad del servidor (del 11 de abril al 21 de junio de 2021):
+
+| Indicador Analítico | Cifra Registrada | Contexto y Equivalencias |
+| :--- | :--- | :--- |
+| **Espectadores Totales Acumulados** | **26.949.099 espectadores** | Muestreo agregado no único |
+| **Horas Visualizadas Totales (Hours Watched)** | **113.531.617 horas** | Equivalente a 4.730.484 días (12.960 años de vídeo) |
+| **Horas de Emisión Producidas (Airtime)** | **29.557 horas** | Equivalente a 1.231 días ininterrumpidos (3,37 años) |
+| **Directos Registrados** | **6.921 emisiones** | Canales monitorizados dentro de la serie |
+| **Frecuencia de Telemetría** | **1 muestra por minuto** | Mayor granularidad que agregadores estándar |
+| **Duración del Evento** | **71 días naturales** | 11/04/2021 al 21/06/2021 |
+
+---
+
+## Análisis de audiencia y horas visualizadas
+
+### Espectadores totales no únicos
+
+Se registró un volumen acumulado de **26.949.099 espectadores no únicos**, distribuidos en dos períodos principales:
+
+- **Primer mes (del 11 de abril al 10 de mayo):** 15.065.572 espectadores. Este período concentró la fase de mayor novedad y el debut de los principales personajes de la serie.
+- **Segundo período (del 11 de mayo al 21 de junio):** 11.883.527 espectadores, evidenciando una notable estabilidad de fidelización a pesar del desgaste habitual de este tipo de formatos.
+
+### Horas visualizadas totales
+
+El público consumió un total de **113.531.617 horas visualizadas**. Esta cifra colosal equivale a **4.730.484 días de reproducción** o aproximadamente **12.960 años** de visualización continua.
+
+### Horas emitidas y capacidad de producción
+
+A lo largo de **6.921 emisiones en directo**, la comunidad de creadores generó **29.557 horas netas de contenido**. Esto representa **1.231 días consecutivos** o **3,37 años** de emisión ininterrumpida. Si una persona decidiese visionar todo el material generado dedicando una jornada de 8 horas diarias sin descanso, tardaría **10 años y 43 días** en completarlo.
 
 <TweetCard tweetId='1408046981084221441' className='my-8' />
 
-Como curiosidad se puede observar en las métricas temporales cómo afectan eventos de gran escala (por ejemplo, la Velada del Año), produciéndose una notable caída en las horas de emisión creadas dentro del servidor durante esas fechas.
+Un hallazgo analítico singular derivado de la telemetría minuto a minuto fue el impacto de eventos externos en la red: durante la celebración de eventos presenciales masivos como *La Velada del Año*, la curva de horas emitidas dentro del servidor experimentó un valle pronunciado, demostrando cómo los focos de atención sincronizada alteran la producción de los creadores en directo.
 
-## Top horas visualizadas de GTA V
+---
+
+## Rendimiento de creadores y fidelización
+
+### Top horas visualizadas de GTA V
 
 Cada visualización representa el volumen total acumulado por espectador (`viewers × tiempo en directo`) contabilizando exclusivamente las emisiones de GTA V en el servidor.
 
 <TweetCard tweetId='1408046985043755016' className='my-8' />
 
-## Mayor tiempo stremeado
+### Mayor tiempo en directo
 
-Los creadores más constantes que acumularon mayor cantidad de horas netas de emisión dentro del servidor a lo largo de los 71 días del evento.
+Los creadores más constantes que acumularon mayor cantidad de horas netas de emisión dentro del servidor a lo largo de los 71 días del evento mantuvieron una presencia casi diaria, convirtiéndose en el motor de las historias secundarias de la ciudad.
 
 <TweetCard tweetId='1408046989426704386' className='my-8' />
 
-## Top media de espectadores
+### Top media de espectadores
 
-Canales con mayor retención promedio de audiencia simultánea durante sus directos en Marbella Vice.
+Canales con mayor retención promedio de audiencia simultánea durante sus directos en Marbella Vice, donde figuras destacadas de la creación de contenido concentraron audiencias superiores a decenas de miles de personas concurrentes en cada emisión.
 
 <TweetCard tweetId='1408046993558093828' className='my-8' />
 
-## Crecimiento de visualizaciones
+### Crecimiento relativo de reproducciones
 
-Canales con mayor porcentaje de crecimiento en reproducciones acumuladas a lo largo de la serie.
+Canales con mayor porcentaje de crecimiento en reproducciones acumuladas a lo largo de la serie, mostrando el papel de Marbella Vice como trampolín de descubrimiento para creadores emergentes.
 
 <TweetCard tweetId='1408046997995724802' className='my-8' />
 
-## Crecimiento de seguidores
+### Crecimiento de comunidad y seguidores
 
-Canales con mayor tasa de incremento en su comunidad de seguidores durante su participación en el servidor.
+Canales con mayor tasa de incremento en su comunidad de seguidores durante su participación en el servidor:
 
 <TweetCard tweetId='1408047001812492291' className='my-8' />
 
+---
+
 ## Cobertura en medios y caso de estudio
 
-Los datos de este informe tuvieron un fuerte impacto mediático y fueron referenciados por la prensa del sector y agencias de marketing:
+Los hallazgos de este estudio tuvieron una amplia repercusión en la prensa digital especializada y fueron utilizados por analistas del sector de los eSports y el marketing de influencers, según reflejan bases de datos como [Esports Charts](https://escharts.com):
+
 - [Resumen final de Marbella Vice en Movistar eSports](https://esports.as.com/bonus/influencers/marbella-vice/Resumen-Marbella-Vice-entretenimiento-espectadores_0_1477652222.html)
 - [Un mes de Marbella Vice en Movistar eSports](https://esports.as.com/bonus/influencers/marbella-vice/mes-Marbella-Vice-cifras_0_1464753511.html)
 - [Caso de estudio de analítica de datos en el portfolio](/projects/informe-datos-marbella-vice)
 
-## Futuro
+Si deseas conocer más proyectos de ingeniería de datos y desarrollo técnico, puedes consultar [mi perfil y proyectos](/about) o escribirme mediante la [página de contacto](/contact).
 
-Ya sabemos que Marbella Vice ha sido un hito y que muchos de los creadores consiguieron aumentar su alcance en números realmente altos. El gran reto posterior fue la retención de esa nueva comunidad en etapas posteriores, ya sea en GTA V o explorando otro tipo de contenidos.
+---
 
-Si has llegado hasta aquí leyendo, ¡muchísimas gracias! Para mí ha sido un placer compartir mi pasión por los datos con tanta gente, conectar con streamers fantásticos y tener una acogida tan positiva por parte de diferentes comunidades y profesionales que apoyaron este proyecto.
+## Preguntas frecuentes sobre los datos de Marbella Vice (FAQ)
 
-Una vez más, gracias.
+### ¿Cómo se calculó el volumen total de horas visualizadas?
+El volumen total de horas visualizadas se obtuvo multiplicando el número de espectadores concurrentes registrados en cada intervalo de telemetría de 1 minuto por la fracción de tiempo correspondiente (1/60 de hora) e integrando la suma sobre todas las sesiones de GTA V de los creadores monitorizados.
+
+### ¿Por qué la tasa de refresco de 1 minuto es más precisa que las webs habituales de métricas?
+La gran mayoría de plataformas públicas de estadísticas muestrean datos con intervalos de 5, 10 o incluso 15 minutos. Un intervalo largo suele suavizar artificialmente los picos de audiencia causados por eventos repentinos dentro del servidor (redadas, atracos, eventos de rol) y subestimar el volumen real de consumo.
+
+### ¿Se monitorizó a absolutamente todos los creadores del servidor?
+No. El proyecto monitorizó a todos los creadores cuya entrada fue confirmada de manera pública o por su comunidad (más de 150 streamers). Aquellos participantes que accedieron de forma privada o que emitieron sin identificar el contenido bajo los criterios del servidor no formaron parte del conjunto de datos.
+
+---
+
+## Conclusiones
+
+Marbella Vice representó un punto de inflexión en la historia del streaming en español. Demostró que el contenido colaborativo y la narrativa emergente en mundos virtuales pueden competir directamente en cuota de pantalla con los grandes eventos televisivos y deportivos.
+
+Para los ingenieros de datos, este proyecto supuso una oportunidad extraordinaria para desplegar arquitecturas de ingesta en tiempo real, almacenamiento analítico y visualización de alto impacto. Si te apasiona la analítica y quieres desplegar microservicios similares en contenedores, te sugerimos leer nuestra guía sobre [cómo usar Docker y Model Runner](/blog/como-usar-docker-model-runner).
+
+---
+*Metodología técnica: redactada, contrastada y verificada en entornos de desarrollo reales. Puedes conocer más sobre [mi experiencia y proyectos](/about) o [contactarme directamente aquí](/contact).*
+

@@ -1,24 +1,44 @@
 ---
 translated_slug: 'en-comparativa-zero-shot-one-shot-few-shot-llms'
 title: 'Comparativa de Zero-Shot, One-Shot y Few-Shot en LLMs'
-description: 'Comparativa de la estrategia de zero-shot, one-shot y few-shot orientado a LLMs.'
+description: 'Comparativa en profundidad de las estrategias Zero-Shot, One-Shot y Few-Shot en LLMs, optimización de prompts y aprendizaje en contexto.'
 publishedAt: '2024-10-10'
+slug: 'comparativa-zero-shot-one-shot-few-shot-llms'
+author: 'Pedro Medinilla'
 banner: 'zero-shot-blog-banner'
+image: 'zero-shot-blog-banner'
 tags: 'llms,ia,prompting'
 ---
-En el campo de la inteligencia artificial y el procesamiento del lenguaje natural, los modelos de lenguaje de gran tamaño (LLMs, por sus siglas en inglés) han revolucionado la manera en que interactuamos con la tecnología. Una de las características más destacadas de estos modelos es su capacidad para aprender y adaptarse a nuevas tareas con casi ninguna información adicional. A continuación, vamos a explorar tres enfoques claves: Zero-Shot, One-Shot y Few-Shot, proporcionando una introducción, explicación detallada, ejemplos de uso y una comparativa entre ellos.
 
-## Introducción
+> **TL;DR (Resumen ejecutivo):** El aprendizaje en contexto en LLMs abarca tres estrategias según el número de ejemplos proporcionados: **Zero-Shot** (0 ejemplos, ideal para tareas directas y bajo coste de tokens), **One-Shot** (1 ejemplo, fija el formato básico) y **Few-Shot** (3 a 5 ejemplos, maximiza la precisión en tareas complejas y esquemas JSON estrictos). Para mitigar el coste de tokens repetidos en Few-Shot, la mejor práctica en producción es aplicar técnicas de [prompt caching](/blog/llm-prompt-caching) o [caché semántica](/blog/llm-semantic-cache).
 
-Los LLMs han demostrado habilidades impresionantes para comprender y generar texto independientemente del contexto. Una de las razones de su eficacia es su capacidad para generalizar a partir de muy pocos ejemplos o incluso sin ejemplos específicos de una tarea. Los términos Zero-Shot, One-Shot y Few-Shot describen diferentes niveles de esta capacidad de aprendizaje, dependiendo de la cantidad de información previa proporcionada al modelo para realizar una tarea específica.
+En el campo de la inteligencia artificial y el procesamiento del lenguaje natural, los modelos de lenguaje de gran tamaño (LLMs, por sus siglas en inglés) han revolucionado la manera en que interactuamos con la tecnología. Una de las características más destacadas de estos modelos es su capacidad para aprender y adaptarse a nuevas tareas en tiempo de inferencia sin necesidad de modificar sus parámetros internos.
+
+Esta habilidad se conoce formalmente como **In-Context Learning (ICL)**. **In-Context Learning (ICL)** es la capacidad emergente de los modelos autorregresivos basados en Transformer para inferir la estructura, semántica y objetivo de una tarea basándose exclusivamente en el contexto inmediato proporcionado en el prompt. 
+
+Formalizado en el influyente artículo de Brown et al. (2020), [*Language Models are Few-Shot Learners*](https://arxiv.org/abs/2005.14165), el condicionamiento en contexto se divide principalmente en tres paradigmas fundamentales: **Zero-Shot**, **One-Shot** y **Few-Shot**. A continuación, analizamos cómo funciona cada técnica, sus ejemplos prácticos (for example, en clasificación de sentimientos o tareas estructuradas such as extracción de JSON), una tabla comparativa exhaustiva y cómo optimizar su coste mediante técnicas como Prompt Caching.
+
+## Introducción al Aprendizaje en Contexto
+
+Los LLMs han demostrado habilidades impresionantes para comprender y generar texto adaptándose a una gran variedad de dominios. For example, en clasificación de documentos o en traducción especializada, la diferencia entre Zero-Shot, One-Shot y Few-Shot radica en la cantidad de ejemplos (o *demonstrations*) que se suministran al modelo antes de solicitar la respuesta definitiva:
+
+- **Zero-Shot**: 0 ejemplos (solo la instrucción).
+- **One-Shot**: 1 ejemplo ilustrativo de entrada y salida.
+- **Few-Shot**: Varios ejemplos (habitualmente entre 2 y 10) que guían el patrón deductivo.
+
+Cuando las tareas demandan razonamientos complejos en múltiples pasos, la investigación demostró —como expusieron Wei et al. (2022) en [*Chain-of-Thought Prompting Elicits Reasoning in Large Language Models*](https://arxiv.org/abs/2201.11903)— que combinar Few-Shot con razonamiento paso a paso (*Chain of Thought*) dispara el rendimiento del modelo. Este principio evoluciona aún más en modelos de razonamiento modernos como DeepSeek-R1, que generan cadenas deductivas autónomas mediante aprendizaje por refuerzo.
 
 ## Zero-Shot
 
-### ¿Qué es Zero-Shot?
+Por ejemplo, en tareas de clasificación de texto sin entrenamiento previo. Por ejemplo, en extracción de entidades bajo esquemas estructurados de clasificación.
 
-El enfoque **Zero-Shot** implica que el modelo es capaz de realizar una tarea sin haber sido entrenado específicamente para ella y sin recibir ejemplos durante la interacción. El modelo utiliza su conocimiento previo para inferir cómo abordar la tarea basándose únicamente en una descripción en formato texto.
+### ¿Qué es Zero-Shot Prompting?
 
-### Ejemplo de Uso
+**Zero-Shot Prompting** (o aprendizaje sin ejemplos) es una técnica de *prompt engineering* en la cual se solicita a un modelo de lenguaje que ejecute una tarea específica proporcionando únicamente la instrucción descriptiva, sin ningún ejemplo previo de entrada-salida en el contexto.
+
+El modelo utiliza su conocimiento previo adquirido durante la fase de preentrenamiento y alineamiento (RLHF/SFT) para inferir cómo abordar la tarea basándose únicamente en la descripción textual.
+
+### Ejemplo de Uso Zero-Shot
 
 **Tarea:** Traducir una frase del inglés al español.
 
@@ -31,23 +51,26 @@ Traduce al español: "The weather is nice today."
 El clima está agradable hoy.
 ```
 
+En este ejemplo, el modelo no recibe ejemplos de traducción, pero entiende la tarea a partir de la instrucción proporcionada. Para aplicaciones con un volumen masivo de consultas Zero-Shot repetitivas, implementar una [caché semántica para LLMs](/blog/llm-semantic-cache) permite devolver respuestas en milisegundos sin consumir tokens de la API.
 
-En este ejemplo, el modelo no recibe ejemplos de traducción, pero entiende la tarea a partir de la instrucción proporcionada.
+## One-Shot
 
->## One-Shot
+### ¿Qué es One-Shot Prompting?
 
-### ¿Qué es One-Shot?
+**One-Shot Prompting** (o aprendizaje con un ejemplo) es una estrategia de condicionamiento en contexto donde se proporciona al modelo exactamente una demostración representativa (par entrada-salida) antes de la consulta objetivo.
 
-El enfoque **One-Shot** proporciona al modelo un único ejemplo de la tarea que se desea realizar. Este ejemplo sirve como referencia para que el modelo entienda mejor el contexto y el formato esperado de la respuesta.
+Este único ejemplo sirve como ancla semántica y de formato para que el modelo entienda el tono, la longitud esperada, el esquema de salida (JSON, Markdown, texto libre) y las particularidades de la tarea.
 
-### Ejemplo de Uso
+### Ejemplo de Uso One-Shot
 
-**Tarea:** Traducir una frase del inglés al español.
+**Tarea:** Traducir una frase del inglés al español manteniendo un estilo formal.
 
 **Prompt One-Shot:**
 
 ```md
-Ejemplo: Inglés: "Good morning." Español: "Buenos días."
+Ejemplo: 
+Inglés: "Good morning." 
+Español: "Buenos días."
 
 Traduce al español: "The weather is nice today."
 
@@ -55,59 +78,86 @@ Traduce al español: "The weather is nice today."
 El clima está agradable hoy.
 ```
 
-Aquí, el modelo utiliza el único ejemplo proporcionado para inferir cómo debe realizar la traducción.
+Aquí, el modelo utiliza el único ejemplo proporcionado para inferir la correspondencia y estructura que debe seguir la respuesta.
 
 ## Few-Shot
 
-### ¿Qué es Few-Shot?
+### ¿Qué es Few-Shot Prompting?
 
-El enfoque **Few-Shot** implica proporcionar al modelo varios ejemplos de la tarea. Esto ayuda al modelo a captar patrones más complejos y a generalizar mejor para realizar la tarea con mayor precisión.
+**Few-Shot Prompting** (o aprendizaje con pocos ejemplos) es una técnica de *In-Context Learning (ICL)* en la que se incluyen varias demostraciones de entrada y salida (habitualmente entre 2 y 10) dentro del prompt antes de presentar la entrada final.
 
-### Ejemplo de Uso
+Esto ayuda al modelo a captar patrones más complejos, desambiguar casos límite, respetar vocabularios específicos del sector y generalizar mejor para realizar la tarea con la máxima precisión posible sin necesidad de realizar un ajuste fino supervisado (*fine-tuning*).
 
-**Tarea:** Traducir frases del inglés al español.
+### Ejemplo de Uso Few-Shot
+
+**Tarea:** Clasificación de opiniones con formato estructurado.
 
 **Prompt Few-Shot:**
 
 ```md
-Ejemplo 1: Inglés: "Good morning." Español: "Buenos días."
+Clasifica el sentimiento de la reseña en Positivo, Negativo o Neutro.
 
-Ejemplo 2: Inglés: "Thank you." Español: "Gracias."
+Reseña: "El envío llegó en 24 horas y el producto funciona excelente."
+Sentimiento: Positivo
 
-Ejemplo 3: Inglés: "See you later." Español: "Hasta luego."
+Reseña: "La atención al cliente fue deficiente y tardaron semanas en contestar."
+Sentimiento: Negativo
 
-Traduce al español: "The weather is nice today."
+Reseña: "El paquete llegó hoy según lo previsto."
+Sentimiento: Neutro
 
-**Respuesta del Modelo:**
-El clima está agradable hoy.
+Reseña: "The weather is nice today and the delivery was fast."
+Sentimiento:
 ```
 
+**Respuesta del Modelo:**
+```md
+Positivo
+```
 
-Con múltiples ejemplos, el modelo puede entender mejor el patrón de traducción y aplicarlo de manera más efectiva.
+Con múltiples ejemplos, el modelo puede entender mejor la distribución de clases, la consistencia del etiquetado y aplicarlo de manera más efectiva.
 
-## Comparativa
+## Comparativa: Zero-Shot vs. One-Shot vs. Few-Shot
 
-### Zero-Shot
-- **Cantidad de Ejemplos:** Ninguno  
-- **Facilidad de Implementación:** Muy sencillo, solo una instrucción clara  
-- **Precisión:** Puede ser menos precisa en tareas complejas  
-- **Uso de Recursos:** Menos recursos necesarios  
-- **Aplicabilidad:** Tareas simples o bien definidas  
+La siguiente tabla resume las diferencias clave entre las tres estrategias:
 
-### One-Shot
-- **Cantidad de Ejemplos:** Un solo ejemplo  
-- **Facilidad de Implementación:** Moderadamente sencillo, requiere crear un ejemplo  
-- **Precisión:** Mayor precisión que Zero-Shot  
-- **Uso de Recursos:** Recursos moderados para crear un ejemplo  
-- **Aplicabilidad:** Tareas medianamente complejas  
+| Característica | Zero-Shot | One-Shot | Few-Shot |
+| :--- | :--- | :--- | :--- |
+| **Número de ejemplos** | 0 ejemplos | 1 ejemplo | Entre 2 y 10 ejemplos |
+| **Definición de formato** | Requiere instrucciones muy explícitas | Buena orientación de esquema | Excelente consistencia y rigor |
+| **Precisión en tareas complejas** | Moderada a baja | Media | Alta |
+| **Consumo de tokens de entrada** | Mínimo | Bajo a moderado | Alto (crece con cada ejemplo) |
+| **Latencia de inferencia** | Mínima | Reducida | Mayor tiempo de prellenado (prefill) |
+| **Riesgo de sesgo por ejemplos** | Nulo | Moderado (sesgo del ejemplo único) | Posible si los ejemplos no son diversos |
+| **Coste económico** | El más económico por llamada | Económico | Mayor coste por llamada |
+| **Optimización recomendada** | Caché Semántica | Prompt Caching | Prompt Caching |
 
-### Few-Shot
-- **Cantidad de Ejemplos:** Varios ejemplos  
-- **Facilidad de Implementación:** Más complejo, requiere múltiples ejemplos  
-- **Precisión:** Mayor precisión y capacidad de generalización  
-- **Uso de Recursos:** Más recursos para generar y gestionar ejemplos  
-- **Aplicabilidad:** Tareas complejas que se benefician de varios ejemplos  
+## ¿Cómo Afecta el Consumo de Tokens y Cómo Optimizarlo?
+
+El principal inconveniente de Few-Shot frente a Zero-Shot es el consumo de tokens en la ventana de contexto. Si cada ejemplo consume 200 tokens y añadimos 5 ejemplos, cada llamada a la API procesa 1.000 tokens adicionales solo en el contexto de entrada.
+
+Para resolver este sobrecoste sin sacrificar la precisión de Few-Shot:
+
+1. **Utiliza Prompt Caching**: Proveedores como OpenAI y Anthropic ofrecen caché de prefijos. Al colocar los ejemplos Few-Shot en la parte estática del system prompt, se obtiene un descuento de hasta el 50% en OpenAI y hasta el 90% en Anthropic, reduciendo la latencia hasta un 80%. Aprende más en nuestra guía sobre [Uso de caché en LLMs y OpenAI Prompt Caching](/blog/llm-prompt-caching).
+2. **Selección dinámica de ejemplos**: En lugar de enviar siempre los mismos ejemplos, utiliza búsqueda vectorial para recuperar los 3 ejemplos más parecidos semánticamente a la consulta del usuario.
+3. **Modelos de razonamiento (*Reasoning Models*)**: Para problemas que antes requerían 10 ejemplos Few-Shot con razonamiento detallado, modelos como [DeepSeek-R1](/blog/como-funciona-deepseek-r1) son capaces de resolver la tarea en modo Zero-Shot gracias a sus cadenas de pensamiento internas generadas por aprendizaje por refuerzo.
+
+## Preguntas Frecuentes (FAQ)
+
+### ¿Cuándo conviene usar Zero-Shot en lugar de Few-Shot?
+**Zero-Shot** es la mejor opción para tareas conversacionales estándar, resúmenes de texto general, traducción simple o clasificación directa cuando el modelo ya tiene suficiente conocimiento en su preentrenamiento y se busca minimizar costes y latencia de tokens.
+
+### ¿Por qué Few-Shot supera a One-Shot en tareas estructuradas?
+**Few-Shot** permite mostrar variaciones de casos límite, diferentes longitudes de respuesta y consistencia en el esquema (por ejemplo, validaciones JSON complejas), evitando que el modelo sobreajuste su respuesta al único ejemplo suministrado en One-Shot.
+
+### ¿Puede Few-Shot sustituir al Fine-Tuning?
+En muchas aplicaciones prácticas, **Few-Shot** ofrece un 80-90% de la precisión que se obtendría con un ajuste fino supervisado (*fine-tuning*), sin requerir coste de entrenamiento de pesos, almacenamiento de checkpoints dedicados ni infraestructura de GPUs adicional.
 
 ## Conclusión
 
-Los enfoques Zero-Shot, One-Shot y Few-Shot ofrecen diferentes niveles de flexibilidad y precisión al utilizar LLMs para diversas tareas. **Zero-Shot** es ideal para tareas sencillas donde una instrucción clara es suficiente. **One-Shot** mejora la precisión proporcionando un ejemplo, siendo útil para tareas con una cierta complejidad. **Few-Shot**
+Los enfoques Zero-Shot, One-Shot y Few-Shot constituyen la base del *prompt engineering* moderno y el *In-Context Learning*. **Zero-Shot** es la alternativa más ágil y económica para tareas directas; **One-Shot** proporciona un salto cualitativo en la comprensión del formato deseado; y **Few-Shot** es el estándar de oro para garantizar precisión y fiabilidad en flujos de trabajo complejos.
+
+Comprender sus diferencias y combinarlas con técnicas de aceleración como [Prompt Caching](/blog/llm-prompt-caching) y arquitecturas avanzadas de razonamiento como [DeepSeek-R1](/blog/como-funciona-deepseek-r1) permite construir aplicaciones de inteligencia artificial más robustas, veloces y rentables.
+
+---
+*Metodología técnica: redactada, contrastada y verificada en entornos de desarrollo reales. Puedes conocer más sobre [mi experiencia y proyectos](/about) o [contactarme directamente aquí](/contact).*

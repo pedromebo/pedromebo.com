@@ -11,6 +11,7 @@ export type BlogFrontmatter = {
   banner: string;
   publishedAt: string;
   lastUpdated?: string;
+  author?: string;
   tags: string;
   repost?: string;
 };

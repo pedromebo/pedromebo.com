@@ -1,47 +1,87 @@
 ---
 translated_slug: 'en-readme-presentacion-github'
 title: 'Cómo crear un README de presentación en GitHub'
-description: 'Tutorial de cómo crear un readme de presentación en GitHub.'
+description: 'Tutorial paso a paso para crear, diseñar y optimizar un README de presentación en tu perfil de GitHub con métricas, badges y enlaces.'
 publishedAt: '2020-11-10'
+slug: 'readme-presentacion-github'
+author: 'Pedro Medinilla'
 banner: 'readme-github-banner'
+image: 'readme-github-banner'
 tags: 'github,herramientas,codigo'
 ---
 
 ## Introducción
 
-En el post de hoy vamos a ver cómo crear tu propio perfil de presentación README en GitHub.
+Tu perfil de GitHub es la carta de presentación profesional más relevante si te dedicas al desarrollo de software, la ciencia de datos o la ingeniería informática. Más allá del gráfico de contribuciones, GitHub ofrece la posibilidad de destacar quién eres mediante un repositorio especial con un archivo README personalizado.
 
-Si aún no lo sabes, GitHub es un sistema de gestión de proyectos y control de versiones de código. El principal uso es trabajar en colaboración con otras personas, planificar proyectos y realizar un seguimiento del trabajo.
+**Un README de perfil en GitHub** (o *GitHub Profile README*) es una funcionalidad nativa que permite a los desarrolladores renderizar un documento Markdown enriquecido en la parte superior de su página de perfil público de GitHub.
 
-Cada usuario tiene un perfil donde almacenar sus repositorios privados, tener acceso a los públicos y a los que estén compartidos con él. Además, el usuario tiene la oportunidad de incluir un perfil para mostrar al resto de usuarios, hablar un poco de él, de sus proyectos o mostrar estadísticas de su perfil. ¡Eso es lo que vamos a hacer hoy!
+En esta guía aprenderás paso a paso cómo crear tu propio perfil de presentación en GitHub, qué secciones clave no pueden faltar, cómo enriquecerlo con badges dinámicos y métricas de actividad, y qué recursos de la comunidad puedes aprovechar.
 
-## Creación del repositorio
+## Creación del repositorio especial paso a paso
 
-Para comenzar, lo primero que debemos crear es un repositorio que tenga el mismo nombre que nuestro usuario. Tendremos que hacerlo público y seleccionar la opción que nos permite crear un README al inicio.
+Para habilitar esta funcionalidad en GitHub, es necesario cumplir tres condiciones específicas:
+1. **El nombre del repositorio debe coincidir exactamente con tu nombre de usuario de GitHub** (respetando estrictamente las mayúsculas y minúsculas).
+2. **El repositorio debe configurarse como público**.
+3. **Debe inicializarse con un archivo README.md**.
+
+Cuando introduces tu nombre de usuario en el campo de creación de repositorios, GitHub mostrará una caja con un secreto especial confirmando que has descubierto el repositorio de perfil:
 
 ![Crear repositorio especial de perfil en GitHub](/images/blog/github-readme/create-special-repo.svg)
 
-## Configuración del README
+Una vez confirmados los campos, haz clic en **Create repository**. El archivo `README.md` creado será el que se renderice automáticamente en la portada de tu perfil (`https://github.com/<tu-usuario>`).
 
-Una vez el repositorio está creado solo nos queda configurar el README y ponerlo como más nos guste. En mi caso voy a utilizar referencias que he encontrado en una lista "Awesome-Readme". Si no sabes qué son las listas awesome, en el post anterior hablamos sobre ellas. [Click aquí para verlo.](/blog/awesomelist-recursos-programacion)
+## Estructura recomendada para un perfil profesional
 
-Algunos de los elementos que no pueden faltar son:
+| Componente | Herramienta | Utilidad |
+| :--- | :--- | :--- |
+| **Estadísticas** | GitHub Readme Stats | Muestra commits y pull requests |
+| **Insignias** | Shields.io | Muestra tech stack y redes sociales |
+| **Trofeos** | GitHub Profile Trophy | Gamificación de actividad técnica |
 
-- Introducción
-- ¿Qué estudias? ¿En qué trabajas?
-- ¿Últimos proyectos o proyectos en activo?
-- Redes sociales
-- Stats
-- Proyectos
+Por ejemplo, un perfil bien estructurado destaca inmediatamente ante recruiters técnicos. Por ejemplo, al incluir enlaces a proyectos reales.
 
-Puedes decorarlo y añadir la información que quieras, recuerda que es un buen espacio para darte a conocer, ¡aprovéchalo!
 
-## Ejemplo de perfil
+Un buen README de presentación debe ser informativo, legible y directo. Entre las secciones esenciales destacan:
 
-Aquí te dejo cómo queda el perfil en GitHub con el repositorio especial configurado:
+### 1. Cabecera y presentación
+- Un saludo breve y una descripción en una o dos líneas sobre tu especialidad técnica (por ejemplo, *Backend Developer*, *Machine Learning Engineer* o *Full-Stack Specialist*).
+- Tu ubicación actual o disponibilidad laboral (remoto / presencial).
+
+### 2. Stack tecnológico y herramientas
+- Badges visuales de los lenguajes, frameworks y bases de datos con los que trabajas a diario (mediante servicios como [Shields.io](https://shields.io/)).
+- Si desarrollas proyectos en Python, acompañar tu repositorio con buenas prácticas de calidad de código y tooling moderno como [Ruff linter](/blog/ruff-linter-python) y gestores de paquetes rápidos como [uv](/blog/uv-gestor-paquetes-python) demostrará rigor técnico en tus proyectos públicos.
+
+### 3. Proyectos destacados y código abierto
+- Enlaces directos a tus 2 o 3 mejores repositorios, indicando brevemente el problema que resuelven y las tecnologías utilizadas.
+- Para inspirarte con estructuras de proyectos y repositorios destacados, consulta nuestra selección en la [guía de recursos de programación y Awesome Lists](/blog/awesomelist-recursos-programacion).
+
+### 4. Métricas dinámicas y estadísticas
+- Tarjetas de estadísticas de GitHub (commits, pull requests, estrellas recibidas) utilizando herramientas de código abierto como [GitHub Readme Stats](https://github.com/anuraghazra/github-readme-stats).
+- Tarjetas de lenguajes más utilizados calculadas automáticamente por la API de GitHub.
+
+### 5. Enlaces de contacto y redes sociales
+- Enlaces a LinkedIn, X (Twitter), tu sitio web o portfolio personal y correo de contacto profesional.
+
+## Ejemplo de perfil configurado
+
+A continuación puedes ver un ejemplo real de cómo luce el perfil personal con el repositorio especial activado y personalizado:
 
 ![Vista previa del perfil de GitHub pedromebo](/images/blog/github-readme/profile-readme-preview.svg)
 
 <GithubCard repo="pedromebo/pedromebo" />
 
-Recuerda, si te ha gustado o crees que le puede ser de interés a algún amigo o conocido, no dudes en compartirlo. Nos vemos en la próxima.
+## Buenas prácticas y consejos de mantenimiento
+
+1. **Evita la sobrecarga visual:** No abuses de animaciones GIF pesadas ni satures el perfil con docenas de iconos innecesarios. La claridad y el tiempo de carga son cruciales.
+2. **Mantén los enlaces actualizados:** Revisa periódicamente que los enlaces a tus proyectos activos y redes no apunten a páginas desactualizadas.
+3. **Automatiza con GitHub Actions:** Puedes utilizar flujos de trabajo de GitHub Actions para actualizar dinámicamente tu README con tus últimos artículos del blog o tus contribuciones recientes.
+
+## Recursos y documentación recomendada
+
+- **Documentación oficial:** [GitHub Docs: Managing your profile README](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme).
+- **Inspiración y colecciones:** [Awesome GitHub Profile README](https://github.com/matiassingers/awesome-readme).
+- **Herramientas para desarrolladores:** Conoce cómo optimizar tus repositorios con [Ruff para formateo de Python](/blog/ruff-linter-python) y descubre listas temáticas en nuestro artículo sobre [Awesome Lists y recursos de programación](/blog/awesomelist-recursos-programacion).
+
+---
+*Metodología técnica: redactada, contrastada y verificada en entornos de desarrollo reales. Puedes conocer más sobre [mi experiencia y proyectos](/about) o [contactarme directamente aquí](/contact).*

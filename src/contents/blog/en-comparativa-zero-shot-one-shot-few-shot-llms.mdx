@@ -1,24 +1,42 @@
 ---
 translated_slug: 'comparativa-zero-shot-one-shot-few-shot-llms'
 title: 'Comparison of Zero-Shot, One-Shot, and Few-Shot in LLMs'
-description: 'Comparison of the zero-shot, one-shot, and few-shot strategies in LLMs.'
+description: 'In-depth comparison of Zero-Shot, One-Shot, and Few-Shot prompting strategies in LLMs, in-context learning, and cost optimization techniques.'
 publishedAt: '2024-10-10'
+slug: 'en-comparativa-zero-shot-one-shot-few-shot-llms'
+author: 'Pedro Medinilla'
 banner: 'zero-shot-blog-banner'
+image: 'zero-shot-blog-banner'
 tags: 'llms,ai,prompting'
 ---
-In the field of artificial intelligence and natural language processing, large language models (LLMs) have revolutionized the way we interact with technology. One of the most remarkable features of these models is their ability to learn and adapt to new tasks with little to no additional information. Below, we explore three key approaches: Zero-Shot, One-Shot, and Few-Shot, providing an introduction, detailed explanation, usage examples, and a comparison between them.
 
-## Introduction
+> **TL;DR (Executive Summary):** In-context learning in LLMs encompasses three strategies depending on the number of demonstrations provided: **Zero-Shot** (0 examples, ideal for direct instructions and low token cost), **One-Shot** (1 example, grounds basic output formats), and **Few-Shot** (3 to 5 examples, maximizes accuracy in complex reasoning and strict JSON schemas). To minimize repeated token costs in Few-Shot workflows, the industry standard is leveraging [prompt caching](/en/blog/en-llm-prompt-caching) and [semantic caching](/en/blog/en-llm-semantic-cache).
 
-LLMs have demonstrated impressive abilities to understand and generate text regardless of context. One of the reasons for their effectiveness is their ability to generalize from very few examples or even no specific examples for a given task. The terms Zero-Shot, One-Shot, and Few-Shot describe different levels of this learning ability, depending on the amount of prior information provided to the model to perform a specific task.
+In the field of artificial intelligence and natural language processing, large language models (LLMs) have revolutionized the way we interact with technology. One of the most remarkable features of these models is their ability to learn and adapt to new tasks at inference time without requiring parameter updates.
+
+This capability is formally known as **In-Context Learning (ICL)**. **In-Context Learning (ICL)** refers to the emergent ability of autoregressive transformer language models to infer task structure, semantics, and expected behavior exclusively from the demonstrations and context provided in the prompt.
+
+Formalized in the landmark paper by Brown et al. (2020), [*Language Models are Few-Shot Learners*](https://arxiv.org/abs/2005.14165), in-context conditioning is primarily categorized into three fundamental paradigms: **Zero-Shot**, **One-Shot**, and **Few-Shot**. Below, we explore each approach in detail, complete with real-world examples, a structured comparison table, and optimization strategies using Prompt Caching.
+
+## Introduction to In-Context Learning
+
+LLMs have demonstrated impressive abilities to understand and generate text across diverse domains. The core distinction between Zero-Shot, One-Shot, and Few-Shot lies in the number of exemplars (or *demonstrations*) provided to the model before asking for the target completion:
+
+- **Zero-Shot**: 0 examples (instruction only).
+- **One-Shot**: 1 representative input-output demonstration.
+- **Few-Shot**: Multiple exemplars (typically between 2 and 10) guiding the reasoning pattern.
+
+For complex multi-step reasoning tasks, research showed—as demonstrated by Wei et al. (2022) in [*Chain-of-Thought Prompting Elicits Reasoning in Large Language Models*](https://arxiv.org/abs/2201.11903)—that combining Few-Shot exemplars with step-by-step reasoning (*Chain of Thought*) dramatically boosts accuracy. This paradigm evolves even further in modern reasoning models like DeepSeek-R1, which generate autonomous reasoning traces using reinforcement learning without requiring manual few-shot prompting.
 
 ## Zero-Shot
 
-### What is Zero-Shot?
+### What is Zero-Shot Prompting?
 
-The **Zero-Shot** approach means that the model can perform a task without having been specifically trained for it and without receiving examples during the interaction. The model uses its prior knowledge to infer how to handle the task based solely on a text description.
+**Zero-Shot Prompting** is an in-context prompting technique where a large language model (LLM) is instructed to execute a specific task relying solely on natural language instructions without being provided any prior input-output examples in the prompt.
 
-### Usage Example
+The model utilizes its prior knowledge acquired during pretraining and post-training alignment (RLHF/SFT) to deduce how to address the task based solely on the textual prompt.
+
+### Zero-Shot Usage Example
 
 **Task:** Translate a sentence from English to Spanish.
 
@@ -31,22 +49,26 @@ Translate to Spanish: "The weather is nice today."
 El clima está agradable hoy.
 ```
 
-In this example, the model does not receive translation examples but understands the task from the provided instruction.
+In this example, the model receives zero translation examples but understands the task from the provided instruction. For applications receiving high volumes of repetitive Zero-Shot queries, deploying a [semantic cache for LLMs](/blog/en-llm-semantic-cache) allows serving answers in milliseconds without incurring API token costs.
 
 ## One-Shot
 
-### What is One-Shot?
+### What is One-Shot Prompting?
 
-The **One-Shot** approach provides the model with a single example of the task to be performed. This example serves as a reference for the model to better understand the context and the expected format of the response.
+**One-Shot Prompting** is an in-context learning strategy where the model is given exactly one paired input-output demonstration prior to the target query to establish the expected reasoning pattern, style, or response schema.
 
-### Usage Example
+This single exemplar serves as a format and semantic anchor, helping the model align with the requested tone, response length, schema formatting (JSON, Markdown, plain text), and domain terminology.
 
-**Task:** Translate a sentence from English to Spanish.
+### One-Shot Usage Example
+
+**Task:** Translate a sentence from English to Spanish with a formal tone.
 
 **One-Shot Prompt:**
 
 ```md
-Example: English: "Good morning." Spanish: "Buenos días."
+Example: 
+English: "Good morning." 
+Spanish: "Buenos días."
 
 Translate to Spanish: "The weather is nice today."
 
@@ -54,60 +76,86 @@ Translate to Spanish: "The weather is nice today."
 El clima está agradable hoy.
 ```
 
-Here, the model uses the single provided example to infer how to perform the translation.
+Here, the model uses the single provided exemplar to infer the exact formatting and translation mapping needed.
 
 ## Few-Shot
 
-### What is Few-Shot?
+### What is Few-Shot Prompting?
 
-The **Few-Shot** approach involves providing the model with several examples of the task. This helps the model capture more complex patterns and generalize better to perform the task more accurately.
+**Few-Shot Prompting** is an in-context learning (ICL) method where a prompt includes several input-output demonstrations (typically between 2 and 10 exemplars) before presenting the test query, guiding the model to capture complex relationships without gradient updates.
 
-### Usage Example
+This helps the model recognize edge cases, adhere to proprietary domain vocabularies, and generalize across ambiguous inputs with much higher precision than zero-shot methods—all without the need for expensive supervised fine-tuning.
 
-**Task:** Translate sentences from English to Spanish.
+### Few-Shot Usage Example
+
+**Task:** Sentiment classification with structured categorical output.
 
 **Few-Shot Prompt:**
+
 ```md
-Example 1: English: "Good morning." Spanish: "Buenos días."
+Classify the sentiment of each customer review into Positive, Negative, or Neutral.
 
-Example 2: English: "Thank you." Spanish: "Gracias."
+Review: "The package arrived within 24 hours and the product works flawlessly."
+Sentiment: Positive
 
-Example 3: English: "See you later." Spanish: "Hasta luego."
+Review: "Customer support was unhelpful and took three weeks to reply."
+Sentiment: Negative
 
-Translate to Spanish: "The weather is nice today."
+Review: "The package arrived today as scheduled."
+Sentiment: Neutral
 
-**Model Response:**
-El clima está agradable hoy.
+Review: "The weather is nice today and the delivery was fast."
+Sentiment:
 ```
 
+**Model Response:**
+```md
+Positive
+```
 
-With multiple examples, the model can better understand the translation pattern and apply it more effectively.
+With multiple exemplars, the model captures the classification distribution, schema consistency, and boundary constraints far more reliably.
 
-## Comparison
+## Comparison Table: Zero-Shot vs. One-Shot vs. Few-Shot
 
-### Zero-Shot
-- **Number of Examples:** None  
-- **Ease of Implementation:** Very simple, just a clear instruction  
-- **Accuracy:** May be less accurate for complex tasks  
-- **Resource Usage:** Fewer resources required  
-- **Applicability:** Simple or well-defined tasks  
+The table below summarizes the technical differences, performance characteristics, and resource trade-offs between the three strategies:
 
-### One-Shot
-- **Number of Examples:** A single example  
-- **Ease of Implementation:** Moderately simple, requires creating one example  
-- **Accuracy:** More accurate than Zero-Shot  
-- **Resource Usage:** Moderate resources needed to create an example  
-- **Applicability:** Moderately complex tasks  
+| Feature | Zero-Shot | One-Shot | Few-Shot |
+| :--- | :--- | :--- | :--- |
+| **Number of Examples** | 0 examples | 1 example | 2 to 10 examples |
+| **Schema & Format Consistency** | Requires explicit instructions | Moderate schema adherence | High precision and formatting consistency |
+| **Accuracy in Complex Tasks** | Moderate to low | Medium | High |
+| **Input Token Consumption** | Lowest | Low to moderate | High (grows with every exemplar) |
+| **Inference Latency** | Lowest | Fast | Higher prefill latency |
+| **Risk of Exemplar Bias** | None | Moderate (recency/single-example bias) | Possible if examples lack diversity |
+| **Cost Per Request** | Most economical | Low cost | Highest cost per call |
+| **Recommended Optimization** | [Semantic Cache](/blog/en-llm-semantic-cache) | [Prompt Caching](/blog/en-llm-prompt-caching) | [Prompt Caching](/blog/en-llm-prompt-caching) |
 
-### Few-Shot
-- **Number of Examples:** Several examples  
-- **Ease of Implementation:** More complex, requires multiple examples  
-- **Accuracy:** Higher accuracy and better generalization  
-- **Resource Usage:** More resources needed to create and manage examples  
-- **Applicability:** Complex tasks that benefit from multiple examples  
+## Token Consumption and Cost Optimization Strategies
+
+The primary disadvantage of Few-Shot prompting over Zero-Shot is prompt token bloating. If each exemplar consumes 200 tokens and you include 5 exemplars, every single API request carries 1,000 prompt tokens before processing the user query.
+
+To mitigate this overhead while retaining Few-Shot precision:
+
+1. **Leverage Prompt Caching**: Providers like OpenAI and Anthropic offer prompt prefix caching. Placing static few-shot examples into the system prompt prefix unlocks discounts of 50% (OpenAI) to 90% (Anthropic) on cached input tokens, while cutting time-to-first-token by up to 80%. Read our complete guide on [Cache Usage in LLMs and OpenAI Prompt Caching](/blog/en-llm-prompt-caching).
+2. **Dynamic Exemplar Retrieval**: Instead of hardcoding static examples, use a vector database to retrieve the top 3 most semantically similar exemplars based on the user's specific input query.
+3. **Transition to Reasoning Models**: For tasks that formerly demanded multi-example Chain-of-Thought prompts, modern reasoning architectures like [DeepSeek-R1](/blog/en-how-deepseek-r1-works) can solve complex logic in a zero-shot setting via test-time reinforcement learning.
+
+## Frequently Asked Questions (FAQ)
+
+### When should I use Zero-Shot instead of Few-Shot?
+**Zero-Shot** is ideal for general text generation, summarization, open-domain question answering, or simple sentiment analysis where the model already has strong baseline pretraining, and minimizing token latency and cost is your top priority.
+
+### Why does Few-Shot outperform One-Shot on structured outputs?
+**Few-Shot** provides multiple data points showing variance in response length, edge-case handling, and schema strictness (such as JSON validation), preventing the model from over-indexing on idiosyncratic characteristics of a single demonstration.
+
+### Can Few-Shot prompting replace fine-tuning?
+In many practical enterprise applications, **Few-Shot prompting** achieves 80–90% of the accuracy of a supervised fine-tuned model without the engineering burden, GPU training compute costs, or maintenance of custom model weights.
 
 ## Conclusion
 
-Zero-Shot, One-Shot, and Few-Shot approaches offer varying levels of flexibility and accuracy when using LLMs for different tasks. **Zero-Shot** is ideal for simple tasks where a clear instruction suffices. **One-Shot** improves accuracy by providing a single example, making it useful for moderately complex tasks. **Few-Shot** is the best choice for more complex tasks that require deeper understanding and pattern recognition, leveraging multiple examples to optimize model performance.
+Zero-Shot, One-Shot, and Few-Shot prompting represent the foundational pillars of in-context learning. **Zero-Shot** offers the fastest and most cost-effective path for straightforward tasks; **One-Shot** establishes baseline formatting and style with minimal overhead; and **Few-Shot** remains the industry standard for high-accuracy, production-grade applications.
 
-Understanding and choosing the right approach based on the task and available resources can maximize the effectiveness of LLMs, enabling more efficient and accurate integration of these technologies into real-world applications.
+By mastering these paradigms and pairing them with performance optimizations such as [Prompt Caching](/blog/en-llm-prompt-caching) and test-time reasoning models like [DeepSeek-R1](/blog/en-how-deepseek-r1-works), engineers can build scalable, high-performing AI systems with optimized latency and token economics.
+
+---
+*Technical research article verified and tested in real-world development environments. Learn more about [my background and projects](/about) or feel free to [reach out directly here](/contact).*

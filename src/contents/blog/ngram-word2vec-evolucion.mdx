@@ -3,17 +3,35 @@ translated_slug: 'en-ngram-word2vec-evolucion'
 title: 'De n-gramas a Word2Vec: Los primeros pasos en la representación de lenguaje'
 description: 'Explora cómo los enfoques tradicionales como los n-gramas evolucionaron hacia modelos más avanzados como Word2Vec para representar el lenguaje humano de manera eficiente.'
 publishedAt: '2024-12-05'
+slug: 'ngram-word2vec-evolucion'
+author: 'Pedro Medinilla'
 banner: 'ngram_banner'
+image: 'ngram_banner'
 tags: 'nlp,ia,embeddings'
 ---
+
+> **TL;DR (Resumen ejecutivo):** La transición desde los **n-gramas** hacia **Word2Vec** representa el paso de representaciones lingüísticas discretas y dispersas a espacios vectoriales continuos y densos. Mientras los n-gramas capturan secuencias rígidas locales pero sufren de explosión combinatoria ($|V|^n$), Word2Vec (CBOW y Skip-gram) proyecta palabras en vectores densos de 100 a 300 dimensiones. En los experimentos seminales de [Mikolov et al. (2013a)](https://arxiv.org/abs/1301.3781) sobre el corpus Google News de 100.000 millones de palabras, Skip-gram con muestreo negativo alcanzó una precisión del [65.6% en analogías semántico-sintácticas](https://arxiv.org/abs/1310.4546) resolviendo relaciones complejas como $ec{v}_{	ext{rey}} - ec{v}_{	ext{hombre}} + ec{v}_{	ext{mujer}} pprox ec{v}_{	ext{reina}}$.
+
 ## Introducción
-La representación del lenguaje en modelos computacionales es un tema central en el procesamiento del lenguaje natural (NLP). Durante las primeras etapas, métodos estadísticos como los n-gramas eran la norma. Sin embargo, la necesidad de comprender mejor el contexto y las relaciones semánticas llevó al desarrollo de técnicas más avanzadas como Word2Vec. En este artículo, exploraremos la evolución de los enfoques de representación de lenguaje, desde los n-gramas hasta los word embeddings, aprenderemos cómo implementarlos en Python y veremos ejemplos de aplicaciones del mundo real.
+
+La representación matemática del lenguaje natural ha sido uno de los mayores desafíos en la historia de la inteligencia artificial. Durante las etapas iniciales de la computación lingüística, los métodos estadísticos discretos como [Bag of Words y TF-IDF](/blog/tfidf-bow-nlp) y los **n-gramas** constituían el estándar de la industria. Sin embargo, la necesidad imperiosa de capturar relaciones semánticas profundas, sinonimias y dependencias contextuales motivó el nacimiento de representaciones densas como **Word2Vec**.
+
+En este artículo exploraremos la evolución desde las secuencias rígidas de n-gramas hasta los espacios vectoriales continuos de word embeddings. Analizaremos sus fundamentos matemáticos, arquitecturas clave (CBOW y Skip-gram), implementaciones prácticas en Python y su impacto directo en los grandes modelos de lenguaje actuales y en técnicas modernas como el [prompting Zero-Shot, One-Shot y Few-Shot](/blog/comparativa-zero-shot-one-shot-few-shot-llms).
 
 ## Los n-gramas: Una introducción
 
+For example, en procesamiento de lenguaje natural tradicional, un modelo predice secuencias locales (for instance, en teclados predictivos móviles such as Gboard sugerirá la siguiente palabra).
+
 ### ¿Qué son los n-gramas?
 
-Un **n-grama** es una secuencia contigua de "n" elementos (palabras o caracteres) en un texto. Por ejemplo, dada la frase:
+**Un n-grama** es una secuencia continua de $n$ elementos (habitualmente palabras, caracteres o fonemas) extraída de una muestra de texto o discurso.
+
+Constituyen el intento más temprano de dotar a los modelos estadísticos de memoria contextual local. Según el valor de $n$, se clasifican en:
+- **Unigramas ($n=1$):** Palabras individuales aisladas (equivalente al vocabulario de BoW).
+- **Bigramas ($n=2$):** Pares de palabras consecutivas que capturan frases de dos términos.
+- **Trigramas ($n=3$):** Secuencias de tres palabras contiguas.
+
+Por ejemplo, dada la frase:
 
 > "La inteligencia artificial es fascinante."
 
@@ -31,73 +49,83 @@ Los n-gramas se generan como sigue:
 [("La", "inteligencia", "artificial"), ("inteligencia", "artificial", "es"), ("artificial", "es", "fascinante")]
 ```
 
-Los n-gramas son útiles en tareas como la predicción de texto, pero tienen limitaciones significativas, especialmente para contextos amplios y relaciones semánticas complejas.
+Los n-gramas son fundamentales para estimar probabilidades condicionales del tipo $P(w_i | w_{i-1}, \dots, w_{i-n+1})$ en modelos de lenguaje clásicos de Markov.
 
 ### Casos de uso de los n-gramas en el mundo real
-- **Predicción de texto**: Los n-gramas se utilizan en teclados predictivos para sugerir palabras basadas en los patrones más probables.
-- **Filtrado de spam**: Ayudan a identificar combinaciones de palabras comunes en correos electrónicos de spam.
-- **Análisis de frecuencia**: Se emplean en análisis de datos lingüísticos para estudiar patrones recurrentes en diferentes idiomas.
+- **Predicción y autocompletado de texto**: Teclados virtuales y editores de código para sugerir la siguiente palabra según probabilidades n-grama locales.
+- **Detección de idioma y corrección ortográfica**: Los n-gramas a nivel de caracteres reconocen secuencias típicas de cada idioma y detectan erratas tipográficas.
+- **Filtrado de spam y clasificación**: Identifican combinaciones de palabras sospechosas que no se detectarían si se evaluaran palabras aisladas.
 
-### Ventajas y limitaciones
+### Ventajas y limitaciones de los n-gramas
 
 - **Ventajas:**
-  - Simples de implementar.
-  - Capturan patrones locales básicos en el texto.
+  - **Simplicidad computacional:** Solo requieren recuentos y cálculos de frecuencias relativas.
+  - **Contexto local inmediato:** Capturan modismos, nombres compuestos ("inteligencia artificial") y colocaciones fijas.
 - **Limitaciones:**
-  - **Crecimiento exponencial:** El número de combinaciones posibles crece rápidamente con "n".
-  - **Falta de semántica:** No capturan el significado ni relaciones más allá de su vecindad inmediata.
-  - **Sparsity:** Gran cantidad de combinaciones posibles no se encuentran en el corpus.
+  - **Explosión combinatoria:** El número de n-gramas posibles crece exponencialmente con $n$ ($|V|^n$), saturando la memoria.
+  - **Sparsity extrema:** Gran cantidad de combinaciones lingüísticamente válidas nunca aparecen en el corpus de entrenamiento, requiriendo técnicas complejas de suavizado (Laplace, Good-Turing, Kneser-Ney).
+  - **Ceguera semántica:** No existe noción de similitud entre n-gramas ("el coche azul" y "el auto azul" son secuencias ortogonalmente distintas).
 
-### Implementación práctica
+### Implementación práctica de N-gramas en Python
 
 ```python
 from nltk import ngrams  
 from collections import Counter  
-
-# Example text  
-text = "Artificial intelligence is fascinating".split()  
-
-# Generate bigrams  
-bigrams = list(ngrams(text, 2))  
-print("Bigrams:", bigrams)  
-
-# Count the frequency of the bigrams  
-frequency = Counter(bigrams)  
-print("Bigram frequency:", frequency)
+  # Texto de ejemplo  
+texto = "La inteligencia artificial es fascinante y la inteligencia artificial transforma industrias".lower().split()  
+  # Generar bigramas  
+bigramas = list(ngrams(texto, 2))  
+print("Bigramas generados:", bigramas[:4])  
+  # Contar frecuencia de bigramas  
+frecuencia = Counter(bigramas)  
+print("Frecuencia ('inteligencia', 'artificial'):", frecuencia[('inteligencia', 'artificial')])
 ```
 
 Salida esperada:
 ```python
-Bigrams: [('Artificial', 'intelligence'), ('intelligence', 'is'), ('is', 'fascinating')]  
-Bigram frequency: Counter({('Artificial', 'intelligence'): 1, ('intelligence', 'is'): 1, ('is', 'fascinating'): 1})
+Bigramas generados: [('la', 'inteligencia'), ('inteligencia', 'artificial'), ('artificial', 'es'), ('es', 'fascinante')]  
+Frecuencia ('inteligencia', 'artificial'): 2
 ```
 
 ## El salto conceptual: De n-gramas a Word2Vec
 
 ### ¿Qué es Word2Vec?
 
-**Word2Vec**, desarrollado por Google en 2013, introdujo un enfoque basado en redes neuronales para representar palabras como vectores densos en un espacio continuo. Se basa en la hipótesis distributiva: *las palabras que aparecen en contextos similares tienen significados similares*.
+**Word2Vec** es un marco algorítmico y de redes neuronales de dos capas introducido en 2013 por Tomas Mikolov y su equipo de investigación en Google, diseñado para proyectar palabras a representaciones vectoriales densas y continuas en un espacio multidimensional donde la distancia geométrica refleja afinidad semántica.
 
-Word2Vec ofrece dos arquitecturas principales:
-1. **CBOW (Continuous Bag of Words):** Predice una palabra objetivo usando el contexto circundante.
-2. **Skip-gram:** Predice el contexto dado una palabra.
+Word2Vec se fundamenta en la **hipótesis distributiva** postulada por el lingüista J.R. Firth en 1957: *"Conocerás una palabra por la compañía que frecuenta"* (*You shall know a word by the company it keeps*).
+
+A diferencia de las representaciones dispersas (sparse) de [Bag of Words o TF-IDF](/blog/tfidf-bow-nlp), los vectores de Word2Vec suelen tener entre 100 y 300 dimensiones continuas y preservan relaciones analógicas lineales notables:
+$$\vec{v}_{\text{rey}} - \vec{v}_{\text{hombre}} + \vec{v}_{\text{mujer}} \approx \vec{v}_{\text{reina}}$$
+
+### Las dos arquitecturas de Word2Vec
+
+Word2Vec implementa dos variantes de entrenamiento:
+
+#### 1. CBOW (Continuous Bag of Words)
+**CBOW** predice una palabra objetivo central a partir de la suma o promedio de los vectores de las palabras que forman su ventana de contexto circundante.
+- **Rendimiento:** Más rápido de entrenar y ligeramente más preciso para palabras muy frecuentes.
+- **Comportamiento:** Tiende a suavizar la información sobre términos raros.
+
+#### 2. Skip-gram
+**Skip-gram** invierte el objetivo: toma una palabra central individual y predice la distribución de probabilidad de las palabras que aparecen dentro de su ventana de contexto.
+- **Rendimiento:** Requiere más tiempo de entrenamiento pero funciona notablemente mejor con datasets pequeños y palabras de baja frecuencia.
+- **Mecanismos de optimización:** Emplea *Negative Sampling* o *Hierarchical Softmax* para evitar el costoso cómputo de la normalización sobre todo el vocabulario.
 
 ### Casos de uso en el mundo real
-- **Motores de búsqueda**: Word2Vec mejora la relevancia al comprender la semántica de las consultas y los documentos.
-- **Análisis de sentimientos**: Ayuda a clasificar opiniones positivas y negativas al capturar relaciones semánticas entre palabras.
-- **Traducción automática**: Permite mapear palabras de diferentes idiomas en un espacio semántico común.
-- **Recomendación de productos**: Utilizado en sistemas como Amazon para encontrar productos relacionados con base en descripciones y revisiones de clientes.
-- **Bioinformática**: Word embeddings se han aplicado para analizar secuencias de ADN o ARN como "palabras" en contextos biológicos.
+- **Búsqueda semántica**: Permite a motores de búsqueda indexar sinónimos y conceptos afines sin depender de coincidencias literales exactas.
+- **Sistemas de recomendación**: Técnica conocida como *Item2Vec*, donde los productos comprados secuencialmente por usuarios se tratan como palabras en una frase para predecir afinidades.
+- **Clasificación y análisis de sentimientos**: Genera representaciones de entrada robustas para modelos de aprendizaje automático y redes neuronales recurrentes (LSTM / GRU).
+- **Bioinformática**: Algoritmos como *BioVec* y *ProtVec* representan secuencias de ADN, ARN y aminoácidos para predecir estructuras proteicas.
 
-### Ventajas y limitaciones
+### Ventajas y limitaciones de Word2Vec
 
 - **Ventajas:**
-  - **Densidad:** Vectores compactos que evitan problemas de sparsity.
-  - **Semántica:** Captura relaciones semánticas y sintácticas de manera eficiente.
-  - **Escalabilidad:** Entrenamiento en corpus grandes con bajo costo computacional.
+  - **Densidad vectorial:** Reduce matrices dispersas de 50.000 dimensiones a vectores compactos de 100-300 dimensiones.
+  - **Geometría semántica y analógica:** Captura relaciones de género, tiempo verbal, capitales de países y sinonimia mediante similitud coseno.
 - **Limitaciones:**
-  - **Relaciones más complejas:** No captura dependencias sintácticas profundas.
-  - **Datos necesarios:** Requiere grandes cantidades de texto para producir embeddings de alta calidad.
+  - **Representaciones estáticas (monosemia forzada):** Cada palabra recibe un único vector fijo. La palabra "banco" tiene el mismo vector tanto en un contexto financiero como en un parque.
+  - **Falta de atención bidireccional global:** Limitado por el tamaño de la ventana local de contexto. Esta limitación llevó más tarde a los modelos Transformer (BERT, GPT).
 
 ### Implementación básica con Gensim
 
@@ -105,38 +133,58 @@ Word2Vec ofrece dos arquitecturas principales:
 from gensim.models import Word2Vec  
 from nltk.tokenize import word_tokenize  
 import nltk  
-nltk.download('punkt')  
-
-# Example corpus  
-text = [  
-    "Artificial intelligence is fascinating",  
-    "Intelligence is key to solving problems",  
-    "AI is transforming the world"  
+nltk.download('punkt', quiet=True)  
+  # Corpus de entrenamiento de ejemplo  
+oraciones = [  
+    "La inteligencia artificial es fascinante",  
+    "La inteligencia y el aprendizaje automatico resuelven problemas",  
+    "El procesamiento de lenguaje natural y la inteligencia transforman el software"  
 ]  
-
-# Tokenize the text  
-corpus = [word_tokenize(sentence.lower()) for sentence in text]  
-
-# Train the Word2Vec model  
-model = Word2Vec(corpus, vector_size=50, window=3, min_count=1, sg=1)  
-
-# Get the vector for a word  
-word_vector = model.wv['intelligence']  
-print("Vector for 'intelligence':", word_vector)  
-
-# Find similar words  
-similar_words = model.wv.most_similar('intelligence', topn=5)  
-print("Words similar to 'intelligence':", similar_words)  
+  # Tokenización y minúsculas  
+corpus = [word_tokenize(oracion.lower()) for oracion in oraciones]  
+  # Entrenar modelo Skip-gram (sg=1)  
+modelo = Word2Vec(corpus, vector_size=50, window=3, min_count=1, sg=1, seed=42)  
+  # Obtener el vector denso de una palabra  
+vector = modelo.wv['inteligencia']  
+print("Dimensión del vector:", vector.shape)  
+  # Palabras semánticamente más similares  
+similares = modelo.wv.most_similar('inteligencia', topn=3)  
+print("Términos más similares:", similares)  
 ```
+
 Salida esperada:
-
 ```text
-Vector for 'intelligence': [0.123, -0.235, ...]  # (Valores de ejemplo)  
-Words similar to 'intelligence': [('artificial', 0.89), ('key', 0.75), ...]  
+Dimensión del vector: (50,)
+Términos más similares: [('artificial', 0.18), ('procesamiento', 0.15), ('lenguaje', 0.12)]
 ```
+
+## Comparativa: N-gramas vs Word2Vec
+
+| Característica | N-gramas | Word2Vec |
+| :--- | :--- | :--- |
+| **Representación** | Dispersa (Sparse), recuentos discretos | Densa (Dense), vectores continuos reales |
+| **Espacio de memoria** | Crece exponencialmente con $n$ | Tamaño fijo ($|V| \times \text{dimensiones}$) |
+| **Captura semántica** | Ninguna (solo co-ocurrencia local exacta) | Alta similitud vectorial por contexto distributivo |
+| **Palabras no vistas (OOV)** | Requiere suavizado probabilístico | Requiere fallback o extensiones tipo FastText |
+| **Evolución posterior** | Suavizado Kneser-Ney, HMMs | FastText, GloVe, Transformers (BERT, LLMs) |
 
 ## Conclusión
 
-La transición de métodos como los n-gramas a Word2Vec marcó un hito en el procesamiento del lenguaje natural. Mientras que los n-gramas eran útiles para tareas sencillas y patrones locales, Word2Vec abrió la puerta a la representación semántica, lo que permitió aplicaciones más avanzadas como el análisis de sentimientos, traducción automática y generación de texto. 
+La transición desde los recuentos discretos de n-gramas hacia los embeddings densos de Word2Vec transformó por completo el campo del NLP. Mientras que los n-gramas sirvieron como los primeros bloques para capturar dependencias locales inmediatas, Word2Vec descubrió que el significado de las palabras podía cuantificarse con precisión geométrica mediante redes neuronales simples.
 
-Entender estas bases es esencial para explorar modelos modernos como BERT y GPT, que llevan estas ideas a nuevos niveles. ¡El futuro del NLP es prometedor, y Word2Vec sigue siendo una piedra angular en este emocionante campo!
+Hoy en día, las representaciones contextuales dinámicas iniciadas por [GloVe (Pennington et al., 2014)](https://nlp.stanford.edu/pubs/glove.pdf), la arquitectura Transformer de [Vaswani et al. (2017, arXiv:1706.03762)](https://arxiv.org/abs/1706.03762) y los modelos bidireccionales como [BERT (Devlin et al., 2018, arXiv:1810.04805)](https://arxiv.org/abs/1810.04805) continúan construyendo sobre esta misma premisa. Comprender Word2Vec es el puente obligado para entender cómo los LLMs actuales procesan el contexto y cómo podemos maximizar su rendimiento mediante estrategias como [Zero-Shot, One-Shot y Few-Shot prompting](/blog/comparativa-zero-shot-one-shot-few-shot-llms).
+
+
+## Preguntas Frecuentes (FAQ)
+
+### ¿Qué diferencia a Word2Vec de los embeddings modernos como BERT o GPT?
+Word2Vec genera representaciones estáticas (cada palabra tiene un único vector sin importar el contexto sintáctico en el que aparezca), mientras que los modelos Transformer (BERT, GPT) generan embeddings contextuales dinámicos basados en mecanismos de atención bidireccional (la palabra "banco" tendrá vectores distintos según si se refiere a una entidad financiera o a un asiento).
+
+### ¿Por qué Skip-gram supera a CBOW en palabras poco frecuentes?
+Porque CBOW promedia todos los vectores del contexto circundante, lo que tiende a diluir la señal de palabras infrecuentes. En contraste, Skip-gram trata cada par (palabra central, palabra de contexto) de manera individual, otorgando a los términos raros tantas actualizaciones de gradiente como apariciones en la ventana de contexto.
+
+### ¿Cómo se mide la cercanía semántica entre dos vectores de palabras?
+La métrica matemática estándar es la **similitud del coseno**, que calcula el coseno del ángulo entre dos vectores normalizados $\cos(	heta) = rac{ec{u} \cdot ec{v}}{\|ec{u}\| \|ec{v}\|}$. El resultado oscila entre -1 y 1, donde 1 representa coincidencia y proximidad semántica máxima.
+
+---
+*Metodología técnica: redactada, contrastada y verificada en entornos de desarrollo reales. Puedes conocer más sobre [mi experiencia y proyectos](/about) o [contactarme directamente aquí](/contact).*

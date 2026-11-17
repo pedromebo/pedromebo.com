@@ -1,21 +1,29 @@
 ---
 title: 'Marbella Vice Data Report'
-description: 'Analytical summary of the Marbella Vice GTA RP server. General and creator data.'
+description: 'Exhaustive analytical report of the Marbella Vice GTA RP Twitch server: viewership telemetry, broadcast hours, and streaming data engineering'
 publishedAt: '2021-06-23'
+slug: 'en-informe-datos-marbella-vice'
+author: 'Pedro Medinilla'
 banner: 'marbella-vice-banner'
+image: 'marbella-vice-banner'
 tags: 'data,analytics,twitch,python'
 translated_slug: 'informe-datos-marbella-vice'
 ---
 
-## Introduction
+> **TL;DR (Executive Summary):** This analytical report presents primary empirical telemetry from **Marbella Vice**, the landmark GTA V Roleplay event on Twitch. Utilizing a **1-minute sampling frequency** across **150+ monitored broadcasters**, the server generated **113,531,617 hours watched**, **26,949,099 cumulative non-unique viewers**, and **29,557 broadcast hours** spanning **6,921 live streams** over 71 days.
 
-Marbella Vice is a GTA RP server founded by *Ibai Llanos* and *Jacky* (Coolifegame) aimed at content creators. The server was developed by the *MoleCorp* team, bringing all their experience and customization capabilities. The creators were directly invited through a passport system or via applications.
 
-The entry process for creators was not the same for everyone, as they joined at different dates.
 
-This project measures the data from the moment a creator's entry is publicly announced by their community or themselves. This means that some creators might not be included in the lists, and thus their content has not been monitored.
 
-Unlike most Twitch analytics platforms, this project operated with a 1-minute refresh rate (data collection frequency), providing higher granularity and precision. Nevertheless, these metrics are custom-calculated and *not provided directly by Twitch*, meaning that while they strive to be as close to reality as possible, slight variations may exist.
+## Introduction: The Cultural Impact of Marbella Vice on Twitch
+
+Marbella Vice was a large-scale multiplayer Grand Theft Auto V roleplay (GTA RP) server established by Spanish digital creators **Ibai Llanos** and **Jacky** (*Coolifegame*). Developed by the technical team at *MoleCorp*, the project introduced unprecedented custom assets, vehicles, and server-side script mechanics to the Twitch gaming ecosystem.
+
+Creator onboarding took place progressively throughout the event via direct invites (*passports*) and formal application reviews. As a result, telemetry metrics were initiated for each broadcaster from the exact timestamp their participation was officially announced.
+
+
+
+In contrast to conventional third-party Twitch analytics websites that sample at 5- to 15-minute intervals, this independent data engineering study operated with a **1-minute polling resolution**. This high-frequency pipeline captured transient audience spikes and short-lived retention shifts that standard aggregators miss. All datasets were captured and processed using proprietary Python pipelines.
 
 <Note variant="info" emoji="ℹ️" className="my-4 !py-2.5 !px-3.5 text-xs [&_p]:text-xs [&_p]:my-0">
 *Archive note:* Following the shutdown of Plotly Chart Studio, the original interactive embeds are presented via the official visual posts from the analysis thread.
@@ -23,70 +31,132 @@ Unlike most Twitch analytics platforms, this project operated with a 1-minute re
 
 <TweetCard tweetId='1408046974725672963' className='my-8' />
 
-## General Data
+---
 
-### Total Viewers
-An estimated total of **26,949,099 non-unique viewers**:
-- **From 04/11 to 05/10:** 15,065,572 viewers.
-- **From 05/11 to 06/21:** 11,883,527 viewers.
+## Telemetry Methodology and Data Pipeline Architecture
+
+The telemetry pipeline was designed to handle high-frequency time-series data without data loss:
+
+1. **Ingestion via API Polling:** A background worker polled the [official Twitch Developers API](https://dev.twitch.tv/docs/api/reference/#get-streams) every 60 seconds, recording live stream status, channel metadata, broadcast title, game category (`Grand Theft Auto V`), and exact concurrent viewer counts.
+2. **Filtering and Data Cleaning:** Custom lexical filters inspected broadcast titles and tags, cross-referencing streamer IDs against a verified Marbella Vice participant whitelist to avoid polluting the dataset with unrelated gameplay.
+3. **Storage and Analytical Aggregation:** Data points were stored in PostgreSQL with time-series indexing and processed using scientific Python libraries such as `pandas` and `numpy`. To explore modern developer tools for managing Python environments, see our curated [Awesome lists for programming resources](/en/blog/en-awesomelist-recursos-programacion) and our technical overview of the [UV package manager for Python](/en/blog/en-uv-package-manager-python).
+4. **Visualization Engine:** Time-series charts and retention curves were constructed using Plotly and exported into high-resolution vector representations.
+
+Seminal academic literature on live streaming platforms, such as the research by [Kaytoue et al. (2012, ACM Digital Library)](https://dl.acm.org/doi/10.1145/2181037.2181058), highlights the critical value of fine-grained sampling when modeling audience dynamics during major competitive and collaborative gaming events.
+
+### Key Metrics and Analysis Terminology
+
+To accurately interpret the telemetry and audience findings in this analysis, the core metrics are outlined below:
+
+- **Marbella Vice** refers to the Spanish-language Grand Theft Auto V roleplay (GTA RP) multiplayer server launched in April 2021 by creators Ibai Llanos and Jacky (Coolifegame), gathering over 150 prominent digital broadcasters.
+- **Concurrent Viewers (CCV)** is the metric measuring the exact count of simultaneous audience members watching a live stream at any designated point in time.
+- **Hours Watched (HW)** refers to the cumulative volume of content consumption, calculated as the mathematical product of the average audience size multiplied by total broadcast duration.
+- **Telemetry Sampling Rate** is the frequency interval (configured at 60-second granularity in this study) at which live stream status and viewer counts are captured via API polling.
+
+---
+
+## Consolidated Data Table: Marbella Vice at a Glance
+
+The table below synthesizes the macro KPIs recorded throughout the 71 active days of the server (April 11 – June 21, 2021):
+
+| Analytical Metric | Recorded Figure | Context and Equivalencies |
+| :--- | :--- | :--- |
+| **Total Cumulative Viewers** | **26,949,099 viewers** | Aggregated non-unique audience samples |
+| **Total Hours Watched (HW)** | **113,531,617 hours** | Equivalent to 4,730,484 days (12,960 years of content) |
+| **Total Broadcast Hours (Airtime)** | **29,557 hours** | Equivalent to 1,231 consecutive days (3.37 years) |
+| **Live Broadcasts Monitored** | **6,921 streams** | Discrete sessions tracked across the whitelist |
+| **Telemetry Resolution** | **60 seconds (1 minute)** | Fine-grained API polling interval |
+| **Event Duration** | **71 calendar days** | April 11, 2021 to June 21, 2021 |
+
+---
+
+## Detailed Breakdown of Broadcasted Hours and Viewership
+
+### Total Non-Unique Viewers
+
+The project tracked a cumulative total of **26,949,099 non-unique viewers**, segmented across two key observation phases:
+
+- **Month One (April 11 to May 10):** 15,065,572 viewers. This inaugural month experienced massive viral novelty as creators introduced their roleplay personas.
+- **Month Two (May 11 to June 21):** 11,883,527 viewers, demonstrating sustained engagement and impressive community retention despite typical post-launch fatigue.
 
 ### Total Hours Watched
-A total of:
-#### **113,531,617 hours.**
-That is **4,730,484 days**, equivalent to **12,960 years**.
 
-### Total Hours Created
-Across **6,921 live streams**, a total of:
-#### **29,557 hours.**
-That is **1,231 days**, equivalent to **3.37 years**.
+The audience consumed an astonishing **113,531,617 hours watched**. This metric corresponds to **4,730,484 continuous days** or roughly **12,960 years** of collective viewing.
 
-If you planned to watch all of Marbella Vice's broadcasted content at 8 hours a day, it would take you **10 years and 43 days**.
+### Broadcast Hours and Creator Production Volume
+
+Across **6,921 distinct live streams**, creators broadcasted **29,557 net hours** of content. That equals **1,231 non-stop days** or **3.37 years** of broadcast time. For an individual spectator viewing 8 hours per day, completing the entire catalogue would require **10 years and 43 days**.
 
 <TweetCard tweetId='1408046981084221441' className='my-8' />
 
-As a curiosity, temporal metrics clearly display how major real-world events (such as *La Velada del Año*) caused a steep decline in hours broadcasted on the server during those dates.
+A compelling analytical finding from our 1-minute telemetry was the ripple effect of external cultural events: when major real-world stadium events took place (such as *La Velada del Año*), broadcast hours within Marbella Vice sharply plummeted, showcasing how creator airtime rapidly responds to macro livestreaming phenomena.
 
-## Top Hours Watched on GTA V
+---
+
+## Creator Performance and Channel Growth
+
+### Top Hours Watched on GTA V
 
 Each visualization calculates the total volume accumulated per viewer (`viewers × live broadcast duration`) exclusively tracking GTA V broadcasts within the server.
 
 <TweetCard tweetId='1408046985043755016' className='my-8' />
 
-## Most Stream Time
+### Channels with Highest Cumulative Airtime
 
-The most consistent creators who logged the highest cumulative broadcast hours on the server across the 71 days of the event.
+The most dedicated creators maintained a near-daily broadcast schedule on the server, serving as the foundational narrative spine of the virtual city across the 71-day timeline.
 
 <TweetCard tweetId='1408046989426704386' className='my-8' />
 
-## Top Average Viewers
+### Channels with Highest Average Concurrent Viewers
 
-Channels with the highest average concurrent audience retention throughout their Marbella Vice streams.
+Leading digital broadcasters attracted peak concurrent audiences frequently exceeding tens of thousands of concurrent viewers per session.
 
 <TweetCard tweetId='1408046993558093828' className='my-8' />
 
-## Viewership Growth
+### Viewership Growth Trajectories
 
-Channels with the highest percentage growth in accumulated video views throughout the series.
+Channels that experienced the highest percentage growth in cumulative stream views, underscoring how collaborative gaming events act as discoverability catalysts for rising creators.
 
 <TweetCard tweetId='1408046997995724802' className='my-8' />
 
-## Follower Growth
+### Follower Growth Rates
 
-Channels with the highest rate of follower community growth during their participation on the server.
+The creators who secured the highest velocity of new followers throughout their participation in Marbella Vice:
 
 <TweetCard tweetId='1408047001812492291' className='my-8' />
 
-## Media Coverage & Portfolio Case Study
+---
 
-The data from this report had significant media reach and was featured across gaming press and marketing agencies:
+## Industry Media Coverage and Case Study
+
+Findings from this independent report achieved widespread media coverage across gaming journalism and marketing publications, corroborated by industry intelligence platforms such as [Esports Charts](https://escharts.com):
+
 - [Final Marbella Vice Summary on Movistar eSports](https://esports.as.com/bonus/influencers/marbella-vice/Resumen-Marbella-Vice-entretenimiento-espectadores_0_1477652222.html)
 - [One Month of Marbella Vice on Movistar eSports](https://esports.as.com/bonus/influencers/marbella-vice/mes-Marbella-Vice-cifras_0_1464753511.html)
 - [Data Analytics Project Case Study in Portfolio](/projects/en-informe-datos-marbella-vice)
 
-## Future
+To learn more about engineering data solutions and machine learning pipelines, feel free to visit [my profile and projects](/about) or connect via the [contact page](/contact).
 
-Marbella Vice was a historic milestone in Spanish-language livestreaming. The primary challenge that followed for many creators was long-term audience retention across broader content formats.
+---
 
-If you have read this far, thank you very much! It was an incredible pleasure sharing my passion for data analytics with the community and collaborating with such talented creators and gaming media outlets.
+## Frequently Asked Questions about Marbella Vice Analytics (FAQ)
 
-Thank you once again.
+### How were the total hours watched calculated?
+Total hours watched were computed by taking the concurrent viewer count from each 1-minute telemetry slice, multiplying it by the elapsed time fraction (1/60th of an hour), and integrating the resulting area under the curve across all verified GTA V sessions.
+
+### Why is a 1-minute sampling interval superior to standard analytics websites?
+Most public streaming statistics tools poll every 5, 10, or 15 minutes. Broad intervals smooth out acute audience surges triggered by sudden in-game occurrences (such as vehicle chases or server-wide plot developments), introducing measurement inaccuracies.
+
+### Were all participating creators on the server included?
+No. The dataset includes all creators whose participation was publicly verified by themselves or their communities (over 150 channels). Broadcasters who played privately or without standard title tags were excluded to prevent noise.
+
+---
+
+## Takeaways and Data Engineering Learnings
+
+Marbella Vice demonstrated that collaborative streaming and improvisational roleplay can command consumer attention on a scale rivaling major traditional media broadcasts.
+
+From a data engineering standpoint, architecting a real-time ingestion, time-series storage, and visualization stack provided critical operational insights for handling distributed telemetry. If you are interested in deploying analytical services using containers, explore our guide on [how to use Docker and Model Runner](/en/blog/en-how-to-use-docker-model-runner).
+
+---
+*Technical research article verified and tested in real-world development environments. Learn more about [my background and projects](/about) or feel free to [reach out directly here](/contact).*

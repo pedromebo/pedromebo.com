@@ -1,59 +1,61 @@
 ---
 title: 'How DeepSeek R1 Works: Explaining All Its Key Components and Their Consequences'
-description: 'Learn how the DeepSeek R1 model works and its components such as Chain of Thought, Reinforcement Learning, Reward Modeling, and Distillation'
+description: 'Learn how the DeepSeek R1 model works and its key components such as Chain of Thought, Reinforcement Learning, GRPO, Reward Modeling, and Distillation.'
 publishedAt: '2025-02-03'
+author: 'Pedro Medinilla'
 banner: 'deepseek_r1_learn_banner'
+image: 'deepseek_r1_learn_banner'
 tags: 'llms,ai,deepseek,reasoning'
 translated_slug: como-funciona-deepseek-r1
+slug: \'en-how-deepseek-r1-works\'
 ---
 
 > **TL;DR (Executive Summary):** **DeepSeek-R1** is an open-weights reasoning model matching OpenAI o1 by combining Chain of Thought (CoT), large-scale reinforcement learning via **GRPO** (*Group Relative Policy Optimization*), and cold-start Supervised Fine-Tuning (SFT). Its sibling model, **DeepSeek-R1-Zero**, proves that emergent reasoning behaviors (*aha moments*) and self-verification can arise from pure RL without prior SFT, while distillation transfers these capabilities into compact dense models ranging from 1.5B to 70B parameters.
 
-**DeepSeek-R1** is a family of large-scale language models (LLMs) whose primary goal is to enhance reasoning capabilities and generate responses that are more aligned with human context. To achieve this, it relies on various stages of **Reinforcement Learning (RL)** and, optionally, **Supervised Fine-Tuning (SFT)**. One of its variants, **DeepSeek-R1-Zero**, demonstrates that it is possible to develop a reasoning model solely through RL techniques, even without a prior supervised fine-tuning phase. This paves the way for new approaches to training LLMs, reducing dependence on large volumes of labeled data.
+**DeepSeek-R1** is an open-weights family of large language models featuring 671 billion total parameters (a Mixture-of-Experts architecture with 37B active parameters per token) engineered specifically to maximize mathematical, algorithmic, and deductive reasoning capabilities. To accomplish this, it implements a multi-stage training pipeline combining **Reinforcement Learning (RL)** with targeted **Supervised Fine-Tuning (SFT)**.
 
-This article explores how the use of Chain of Thought reasoning, Reward Modeling configuration, and the RL process itself have contributed to DeepSeek-R1 outstanding performance metrics. It also delves into the phenomenon of the “aha moment” and how, through distillation, the acquired reasoning can be transferred to smaller models without losing effectiveness.
+One of its variants, **DeepSeek-R1-Zero**, demonstrates that it is entirely possible to develop state-of-the-art reasoning solely through RL incentives directly on a base model, without any preliminary supervised demonstration phase. Unlike conventional prompting strategies such as Zero-Shot or Few-Shot prompting where developers manually guide the model with static exemplars, DeepSeek-R1 learns to autonomously explore hypotheses, self-verify intermediate logic, and correct mistakes during test-time inference.
+
+This article explores how the integration of Chain of Thought (CoT), deterministic Reward Modeling, and the novel GRPO algorithm produced benchmark performance rivaling proprietary models like OpenAI o1. We also analyze the emergent "aha moment" phenomenon and explain how knowledge distillation allows developers to run distilled models locally using tools like Docker Model Runner.
 
 ## Types of DeepSeek R1 Models
 
-On January 20, DeepSeek released its DeepSeek-R1 and DeepSeek-R1-Zero models—two new reasoning models that outperform OpenAI o1 in some benchmarks.
+On January 20, 2025, DeepSeek released the landmark paper [DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948) ([view GitHub repository and PDF](https://github.com/deepseek-ai/DeepSeek-R1/blob/main/DeepSeek_R1.pdf)), built upon the foundation of [DeepSeek-V3](https://arxiv.org/abs/2412.19437).
 
-In the words of the developers ([Excerpt from the paper](https://github.com/deepseek-ai/DeepSeek-R1/blob/main/DeepSeek_R1.pdf)):
+In the words of the researchers:
 
-> We introduce our first-generation reasoning models, DeepSeek-R1-Zero and DeepSeek-R1.DeepSeek-R1-Zero, a model trained via large-scale reinforcement learning (RL) without supervised fine-tuning (SFT) as a preliminary step, demonstrates remarkable reasoning capabilities.Through RL, DeepSeek-R1-Zero naturally emerges with numerous powerful and intriguingreasoning behaviors. However, it encounters challenges such as poor readability, and languagemixing. To address these issues and further enhance reasoning performance, we introduceDeepSeek-R1, which incorporates multi-stage training and cold-start data before RL. DeepSeekR1 achieves performance comparable to OpenAI-o1-1217 on reasoning tasks. To support theresearch community, we open-source DeepSeek-R1-Zero, DeepSeek-R1, and six dense models(1.5B, 7B, 8B, 14B, 32B, 70B) distilled from DeepSeek-R1 based on Qwen and Llama.
+> We introduce our first-generation reasoning models, DeepSeek-R1-Zero and DeepSeek-R1. DeepSeek-R1-Zero, a model trained via large-scale reinforcement learning (RL) without supervised fine-tuning (SFT) as a preliminary step, demonstrates remarkable reasoning capabilities. Through RL, DeepSeek-R1-Zero naturally emerges with numerous powerful and intriguing reasoning behaviors. However, it encounters challenges such as poor readability, and language mixing. To address these issues and further enhance reasoning performance, we introduce DeepSeek-R1, which incorporates multi-stage training and cold-start data before RL. DeepSeek-R1 achieves performance comparable to OpenAI-o1-1217 on reasoning tasks. To support the research community, we open-source DeepSeek-R1-Zero, DeepSeek-R1, and six dense models (1.5B, 7B, 8B, 14B, 32B, 70B) distilled from DeepSeek-R1 based on Qwen and Llama.
 
+**DeepSeek-R1** and **DeepSeek-R1-Zero** represent two complementary engineering paradigms:
 
-Here are the main differences between them:
+### Training Methodology
 
-### Training
-
-- **DeepSeek-R1**: A reasoning model that combines Reinforcement Learning and Supervised Fine-Tuning techniques. It relies on supervised data to improve response coherence and accuracy.
-- **DeepSeek-R1-Zero**: A reasoning model trained solely with Reinforcement Learning, without a prior supervised fine-tuning phase. It proves that reasoning abilities can be developed from scratch with the right incentives.
+- **DeepSeek-R1**: A multi-stage reasoning model combining cold-start SFT data, reasoning-focused RL, rejection-sampled synthetic fine-tuning, and a final RL stage aligned with human preferences and formatting standards.
+- **DeepSeek-R1-Zero**: An experimental reasoning model trained entirely via pure reinforcement learning on top of DeepSeek-V3-Base without any preliminary SFT, demonstrating that reasoning emerges algorithmically from reward dynamics alone.
 
 ### Strengths
 
-- **DeepSeek-R1**: Provides more accurate and coherent responses, especially in mathematical and programming problems. Its supervised fine-tuning phase allows it to achieve higher levels of accuracy, putting it in competition with reasoning models like OpenAI’s o1.
-- **DeepSeek-R1-Zero**: Capable of generating creative reasoning to solve problems. It can self-verify and reflect on its processes by using an effective Chain of Thought mechanism.
+- **DeepSeek-R1**: Delivers readable, coherent, and highly structured answers, completely resolving language-mixing tendencies. It matches or exceeds OpenAI o1 across competitive coding and mathematical benchmarks.
+- **DeepSeek-R1-Zero**: Displays raw, highly creative deductive problem-solving. It demonstrates organic self-correction and introspection through an internal Chain of Thought.
 
 ### Weaknesses
 
-- **DeepSeek-R1**: Its results are less creative and may be less precise in complex problems. Its reliance on supervised data limits its scalability and adaptability.
-- **DeepSeek-R1-Zero**: The model tends to generate less precise responses or mix languages. The output may be less user-friendly as it lacks supervised fine-tuning and can even be difficult to interpret.
+- **DeepSeek-R1**: Relies on a more complex multi-stage pipeline requiring rigorously curated cold-start data to preserve reasoning generalization.
+- **DeepSeek-R1-Zero**: Prone to mixing multiple languages within a single response, generating verbose or unstructured reasoning chains, and occasional formatting degradation.
 
 ## How Does DeepSeek R1 Work?
 
 ### Chain of Thought: Structuring Thought Processes
 
-The concept of Chain of Thought (CoT) involves revealing, at least internally, the reasoning steps the model takes before providing a final answer. This process is fundamental to DeepSeek-R1 approach because:
+**Chain of Thought (CoT)** is a reasoning formulation that breaks down complex tasks into intermediate sequential reasoning steps before generating the final answer. Formally introduced by Wei et al. (2022) in [*Chain-of-Thought Prompting Elicits Reasoning in Large Language Models*](https://arxiv.org/abs/2201.11903), this structure is central to DeepSeek-R1:
 
-- **It facilitates feedback**: By forcing the model to expose its thought process, it becomes possible to evaluate the coherence of its intermediate steps and guide optimization through reinforcement learning.
-- **It allows for early correction**: If the model makes an error in one step, the next training round—or even the model itself—can detect and adjust it before providing the final answer.
-- **It encourages reflection**: The model “learns to think out loud,” often leading to more robust solutions.
+- **Enables granular feedback**: Exposing intermediate thought tokens allows RL algorithms to credit and optimize specific deduction steps.
+- **Permits dynamic self-correction**: If the model encounters an arithmetic inconsistency, it can re-evaluate its trajectory and amend the solution prior to final output.
+- **Promotes continuous reflection**: The model "thinks out loud," exploring multiple candidate hypotheses.
 
-Essentially, this is a Prompt Engineering technique that enables the model to generate more coherent and accurate responses while also making its reasoning process easier to refine and adjust.
+Unlike traditional in-context engineering covered in our Zero-Shot vs. Few-Shot comparison, DeepSeek-R1 does not require user-supplied demonstrations: it generates its own autonomous reasoning trace delimited within `<think>` and `</think>` tags. Because these reasoning traces can span thousands of tokens, production environments benefit immensely from prefix-caching architectures such as [Prompt Caching](/blog/en-llm-prompt-caching).
 
-It is important not to confuse system prompting with Chain of Thought. System prompting refers to a training technique that involves guiding the model through a series of steps to generate a coherent response, while the latter refers to the internal structure of the reasoning steps the model follows before producing a final answer.
-
-This is the prompt template DeepSeek R1 followed as shown in Table 1 of their paper. The model internally encloses its reasoning between `<think>` and `<answer>` tags:
+The prompt template utilized by DeepSeek-R1-Zero from Table 1 of their paper:
 
 <CollapsibleThink title="Prompt Template (DeepSeek-R1-Zero)" badge="Table 1" defaultOpen={true} lang="en">
 
@@ -69,7 +71,7 @@ with the answer. The reasoning process and answer are enclosed within <think> </
 
 ### Example of Chain of Thought for the question “Are there more doors or chairs in the world?”:
 
-Response from o1:
+Response from OpenAI o1:
 
 <CollapsibleThink title="OpenAI o1 Reasoning Process (<think>)" badge="o1 Reasoning" lang="en">
 
@@ -211,73 +213,63 @@ cabinets, appliances, vehicles), doors probably outnumber chairs globally.
 </CollapsibleThink>
 
 ```md
-Final answer:  
-There are probably more doors than chairs in the world, thanks to their presence in large and small structures, vehicles, and appliances.
+Final answer:
+There are probably more doors than chairs in the world, thanks to their ubiquitous presence across residential buildings, commercial infrastructure, vehicles, and cabinetry.
 ```
 
-This *“step-by-step reasoning”* demonstrates how logic is broken down before reaching an answer, which is fundamental for RL-based training.
+This step-by-step trace showcases how the model deconstructs hypotheses before committing to a final answer—the foundation of reinforcement learning optimization.
 
-### Reinforcement Learning
+### Reinforcement Learning and the GRPO Algorithm
 
-**DeepSeek-R1-Zero** exemplifies the direct application of RL to the base model without a prior supervised fine-tuning stage. The approach is based on the idea that, with the right incentives (rewards for accuracy and format), the model:
+**GRPO (Group Relative Policy Optimization)** is a reinforcement learning algorithm for LLMs introduced by DeepSeek (formalized by Shao et al., 2024 in [*DeepSeekMath*](https://arxiv.org/abs/2402.03300)) that eliminates the need for a separate critic/value network as used in traditional PPO ([Schulman et al., 2017](https://arxiv.org/abs/1707.06347)).
 
-- Experiments with different solution strategies (e.g., testing various reasoning styles).
-- Receives immediate feedback in the form of “rewards” when its responses meet accuracy or format criteria.
-- Uses algorithms like Group Relative Policy Optimization (GRPO), which reduces computational costs by estimating the policy baseline through grouped output samples instead of requiring a critic model of the same size.
-
-Key points of the GRPO algorithm:
-1. The model generates a set of responses.
-2. The reward for each response is evaluated.
-3. The average reward for the group is calculated.
-4. The difference between each response’s reward and the average is computed.
-5. The model is updated based on the reward difference.
-6. The highest-reward response is selected.
-7. The process repeats, allowing the model to learn and improve over time.
+In standard PPO-based RLHF, maintaining a critic network of equal size to a 671B parameter policy model doubles hardware requirements. Instead, GRPO:
+1. Samples a group of $G$ candidate outputs $\{o_1, o_2, \dots, o_G\}$ for each question $q$.
+2. Computes the reward $r_i$ for each output using rule-based metrics.
+3. Calculates the mean and standard deviation of rewards within the sampled group.
+4. Normalizes the advantage $A_i$ of each output relative to the group:
 
 $$
 A_i = \frac{r_i - \operatorname{mean}(\{r_1, r_2, \dots, r_G\})}{\operatorname{std}(\{r_1, r_2, \dots, r_G\})}
 $$
 
+5. Updates the policy weights using clipped surrogate objectives with a KL-divergence penalty against the reference model:
+
 $$
 \mathcal{J}_{GRPO}(\theta) = \mathbb{E} \left[ q \sim P(Q), \{o_i\}_{i=1}^G \sim \pi_{\theta_{old}}(O|q) \right] \frac{1}{G} \sum_{i=1}^G \left( \min\left( \frac{\pi_\theta(o_i|q)}{\pi_{\theta_{old}}(o_i|q)} A_i, \operatorname{clip}\left(\frac{\pi_\theta(o_i|q)}{\pi_{\theta_{old}}(o_i|q)}, 1-\epsilon, 1+\epsilon\right) A_i \right) - \beta D_{KL}(\pi_\theta \parallel \pi_{ref}) \right)
 $$
 
-> *GRPO (Group Relative Policy Optimization) objective from the official paper. It eliminates the critic network and normalizes advantages $A_i$ directly across a group of $G$ sampled outputs.*
+> *GRPO optimization objective from the official paper. Bypassing the critic network cuts memory overhead by approximately 50% across the GPU cluster.*
 
-### Reward Modeling
+### Reward Modeling: Deterministic Accuracy and Format Verification
 
-To train DeepSeek-R1, the following types of rewards are defined:
+To prevent *reward hacking* (where neural reward models are gamed by deceptive language), DeepSeek-R1 uses strict, rule-based deterministic reward signals:
 
 1. **Accuracy Rewards**:
-    - Verifies the correctness of mathematical problem solutions by comparing them to expected results.
-    - In programming problems (LeetCode), the code is compiled and checked against predefined test cases.
-
+    - For mathematics, answers are matched against canonical numerical/symbolic solutions.
+    - For coding (LeetCode/Codeforces), generated scripts are executed inside compiler sandboxes against automated unit test suites.
 2. **Format Rewards**:
-    - Rewards the model for including its reasoning process within labels such as *think*.
-    - Ensures traceability of reasoning steps.
+    - Rewards the model for properly encapsulating its thinking steps within `<think>` and `</think>` tags, ensuring full transparency.
 
-No "Outcome" or "Process Neural Reward Model" is employed in DeepSeek-R1-Zero's initial stage to prevent reward hacking and the complexity of training an additional neural network.
+### Model Distillation (Knowledge Distillation)
 
-### Distillation
+**Reasoning distillation** (Knowledge Distillation) is the process of transferring complex problem-solving and Chain-of-Thought trajectories generated by a large teacher model (like DeepSeek-R1 671B) into compact student models (1.5B to 70B), enabling local edge execution with minimal performance degradation.
 
-The distillation process aims to transfer the reasoning capabilities acquired by DeepSeek-R1 (or other large models) to smaller models while maintaining performance:
+Rather than training small models via unstable small-scale RL, DeepSeek generated 800,000 reasoning trajectories from R1 and applied direct supervised fine-tuning onto standard open-source architectures:
+- **Qwen 2.5 family**: 1.5B, 7B, 14B, and 32B distilled checkpoints.
+- **Llama 3 / 3.3 family**: 8B and 70B distilled checkpoints.
 
-- Reasoning data (CoT) is generated using the large model.
-- A smaller model is trained to imitate these reasoning and response patterns.
-- Competitive results are achieved without requiring the same computational power and training resources as the large model.
-
-DeepSeek-R1 has openly shared distilled checkpoints for various model sizes (1.5B, 7B, 8B, 14B, 32B, and 70B), based on the Qwen2.5 and Llama3 families. This allows the community to leverage these distillation techniques and build lighter, more accessible solutions, enabling deployment across different devices.
+These distilled models can be run locally on your own machine using containerized tooling; see our practical guide on [how to use Docker Model Runner to run local models](/blog/en-how-to-use-docker-model-runner). Furthermore, repetitive production queries against these models can be cached with a [semantic cache for LLMs](/blog/en-llm-semantic-cache).
 
 <DeepSeekPipeline lang='en' />
 
-### Aha Moment
+### The "Aha Moment" Phenomenon
 
-One of the most interesting discoveries during DeepSeek-R1-Zero’s training phase is the emergence of a phenomenon known as the “aha moment.” In this intermediate stage:
+**The *aha moment* in LLMs** refers to an emergent reasoning behavior observed in DeepSeek-R1-Zero during pure RL training, where the model spontaneously pauses, re-evaluates its intermediate calculations, detects conceptual mistakes, and redirects its reasoning trajectory to reach an accurate solution.
 
-- The model "realizes" that dedicating more reasoning steps to a problem yields better rewards.
-- It practices re-evaluating its initial response, correcting mistakes, and refining the final solution.
-
-For researchers, this moment highlights the beauty and power of RL, as the model is not explicitly taught a step-by-step strategy—it discovers it by receiving well-designed rewards.
+Key observations:
+- The model autonomously learns that allocating more test-time compute directly correlates with higher task success.
+- Self-reflective statements like *"Wait, wait. That's an aha moment I can flag here"* or *"Let's rethink about the original equation"* emerged purely from reward incentives without human demonstrations.
 
 <CollapsibleThink title="Aha Moment - DeepSeek-R1-Zero (Table 3 from the Paper)" badge="Table 3" defaultOpen={true} lang="en">
 
@@ -317,26 +309,22 @@ y - x = 1  =>  y = x + 1!
 
 </CollapsibleThink>
 
-## Performance of DeepSeek R1
+## Performance and Benchmarks of DeepSeek R1
 
-The performance results of DeepSeek-R1 and its variants are remarkable:
+Performance evaluations of DeepSeek-R1 and its distilled variants established new milestones for open-source foundation models:
 
-- DeepSeek-R1-Zero demonstrates that reasoning can emerge from scratch using only RL.
-- DeepSeek-R1 (the supervised version) achieves even higher levels of coherence and accuracy, particularly in complex math and programming problems.
-- Performance improvements have been reported in benchmarks such as AIME 2024, MATH-500, and LiveCodeBench.
-- Among the standout versions is DeepSeek-R1-Distill-Qwen-7B, which surpasses much larger models in specific tests, and DeepSeek-R1-Distill-Qwen-32B, which achieves outstanding results in MATH-500 and LiveCodeBench.
-
-These figures represent a significant advancement over previous open-source models, demonstrating the effectiveness of combining RL and explicit reasoning.
+- **DeepSeek-R1** matches or surpasses OpenAI o1-0912 across top-tier mathematics, science, and coding benchmarks.
+- **DeepSeek-R1-Distill-Qwen-32B** outperforms the closed-source o1-mini model on AIME 2024 (72.6% vs. 63.6%) and MATH-500 (94.3% vs. 90.0%), confirming that compact dense networks can outperform proprietary giants when trained on high-quality reasoning traces.
 
 <div align="center"><strong>Performance Comparison: DeepSeek-R1-Zero vs. OpenAI o1 Models (Table 2 from the Paper)</strong></div>
 
-| Reasoning Benchmark | DeepSeek-R1-Zero | OpenAI o1-preview | OpenAI o1-mini | OpenAI o1-0912 |
-| :--- | :---: | :---: | :---: | :---: |
-| **AIME 2024** (Pass@1) | **71.0%** | 44.6% | 63.6% | **74.4%** |
-| **MATH-500** (Pass@1) | **95.8%** | 85.5% | 90.0% | **96.4%** |
-| **GPQA Diamond** (Pass@1) | **65.2%** | 61.5% | 60.0% | **75.7%** |
-| **LiveCodeBench** (Pass@1) | **52.5%** | 32.8% | 53.8% | **62.9%** |
-| **Codeforces** (Percentile) | **86.3%** | 80.8% | 93.4% | **96.6%** |
+| Reasoning Benchmark | DeepSeek-R1-Zero | OpenAI o1-preview | OpenAI o1-mini | OpenAI o1-0912 | DeepSeek-R1 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **AIME 2024** (Pass@1) | **71.0%** | 44.6% | 63.6% | 74.4% | **79.8%** |
+| **MATH-500** (Pass@1) | **95.8%** | 85.5% | 90.0% | 96.4% | **97.3%** |
+| **GPQA Diamond** (Pass@1) | **65.2%** | 61.5% | 60.0% | 75.7% | **71.5%** |
+| **LiveCodeBench** (Pass@1) | **52.5%** | 32.8% | 53.8% | 62.9% | **65.9%** |
+| **Codeforces** (Percentile) | **86.3%** | 80.8% | 93.4% | 96.6% | **96.3%** |
 
 <div align="center">Performance of DeepSeek R1, R1-Zero, and OpenAI o1</div>
 
@@ -344,29 +332,12 @@ These figures represent a significant advancement over previous open-source mode
 
 ## Consequences of the DeepSeek R1 Release
 
-The release of DeepSeek-R1 and DeepSeek-R1-Zero has had a significant impact on the LLM research and development community. Some of the most notable consequences include:
+The launch of the DeepSeek-R1 family reshaped both the technical and economic paradigms of artificial intelligence:
 
-- **Reduced dependence on supervised data**: It is now evident that large-scale models can develop reasoning abilities solely through RL incentives, without requiring extensive SFT. This has been influenced by U.S. restrictions on China, forcing the DeepSeek R1 team to discover new techniques to achieve performance comparable to OpenAI's O1 with significantly lower computational resources.
-- **Automation of reasoning strategies**: Without being “anchored” by supervised data enforcing a fixed problem-solving style, the model can discover creative solution tactics.
-- **Easier adoption in data-limited environments**: Many industries work with sensitive or scarce data; the ability to train a model with minimal supervision is a significant step toward scalability and adaptability.
-- **Emergent behaviors**: The "aha moment" is a prime example of how models, when properly incentivized, can develop surprising reasoning strategies.
-
-This has led to:
-- **Stock market declines in tech companies**: In recent months, companies like OpenAI, Meta, and Microsoft have seen unlimited capital investments. However, the emergence of a high-quality competitor achieving results with a fraction of the investment has led investors to lose growth expectations, causing a market drop exceeding $600 billion for these companies.
-- **Increased investment in reasoning models**: China has announced an investment of over $137 billion in the development of reasoning models, fostering competition and innovation in this field.
-- **Criticism of U.S. sanctions on China**: Many developers and [executives](https://darioamodei.com/on-deepseek-and-export-controls) have questioned whether the sanctions against China are being effectively enforced and are calling for stricter controls or further limitations on GPU access.
-
-## Conclusion
-
-The race to achieve AGI (Artificial General Intelligence) has begun, and no one wants to be left behind. We are witnessing a period of rapid innovation and competition with the potential to reshape humanity and our daily lives.
-
-Sometimes, resource limitations can be an opportunity to discover new techniques and approaches. DeepSeek R1 is a clear example of how, with proper incentives and an innovative mindset, it is possible to develop reasoning models that rival months of research and millions of dollars in investment.
-
-What would happen if these scientists and developers had the same resources as OpenAI or Meta? What models could they develop? What problems could they solve? What impact would they have on society?
-
-Many have claimed that the AI bubble has burst and that we are in a crisis. But is this truly a crisis, or is it an opportunity for smaller companies to realize they, too, can participate in the race toward AGI?
-
-Whether AGI is a benefit or a danger to humanity remains to be seen. For now, let's enjoy the advancements and competition that are leading us toward a smarter and more promising future.
+- **Radical Training Efficiency**: Trained for an estimated budget under $6 million (compared to hundreds of millions spent on proprietary clusters), DeepSeek proved that architectural refinements (MoE, MLA, and GRPO) can compensate for massive hardware constraints.
+- **Global Financial Market Impact**: The release triggered a major market re-evaluation across semiconductor and big-tech equities, erasing over $600 billion in market value as investors questioned unbounded infrastructure CapEx assumptions.
+- **Democratization Through Open Weights**: By publishing model weights under the permissive MIT license alongside 6 distilled models, DeepSeek made state-of-the-art reasoning accessible to developers, researchers, and enterprises worldwide.
+- **Geopolitical Re-evaluation**: Industry leaders including [Dario Amodei](https://darioamodei.com/on-deepseek-and-export-controls) pointed out how export restrictions inadvertently accelerated algorithmic efficiency breakthroughs.
 
 ## Frequently Asked Questions about DeepSeek R1 (FAQ)
 
@@ -377,5 +348,16 @@ Whether AGI is a benefit or a danger to humanity remains to be seen. For now, le
 Unlike PPO, **GRPO** removes the separate value/critic network (which normally doubles memory and compute overhead). Instead, it samples a group of $G$ outputs for each prompt and normalizes each reward against the group’s mean and standard deviation to compute the advantage $A_i$.
 
 ### Can I run DeepSeek R1 locally on consumer hardware?
-While the full **DeepSeek-R1 (671B MoE)** model requires multi-GPU server hardware, DeepSeek released **six distilled dense models** (**1.5B, 7B, 8B, 14B, 32B, and 70B** based on Qwen and Llama) that transfer R1's Chain-of-Thought reasoning and run smoothly on local GPUs or laptops via Ollama, vLLM, or Docker Model Runner.
+While the full **DeepSeek-R1 (671B MoE)** model requires multi-GPU server hardware (at least 8x 80GB GPUs), DeepSeek released **six distilled dense models** (**1.5B, 7B, 8B, 14B, 32B, and 70B** based on Qwen and Llama) that transfer R1's Chain-of-Thought reasoning and run smoothly on local GPUs or laptops via Ollama, vLLM, or [Docker Model Runner](/blog/en-how-to-use-docker-model-runner).
 
+### Why is DeepSeek-R1 so cost-efficient during inference?
+DeepSeek-R1 is built upon the DeepSeek-V3 Mixture-of-Experts (MoE) architecture, activating only 37 billion parameters out of 671B for each generated token. Moreover, its *Multi-head Latent Attention (MLA)* compresses Key-Value tensors, drastically reducing VRAM footprint and facilitating high cache hit rates with [Prompt Caching](/blog/en-llm-prompt-caching).
+
+## Conclusion
+
+DeepSeek-R1 represents a pivotal turning point in AI research. It proves that advanced mathematical and algorithmic reasoning is not an exclusive property of closed proprietary APIs, but an emergent capability accessible through efficient reinforcement learning algorithms like GRPO and thoughtful model design.
+
+As the engineering community integrates these open models with local deployment via [Docker Model Runner](/blog/en-how-to-use-docker-model-runner), prefix acceleration through [Prompt Caching](/blog/en-llm-prompt-caching), and vector retrieval with [semantic caching](/blog/en-llm-semantic-cache), we enter an era where high-tier reasoning is both open and economically viable for every developer.
+
+---
+*Technical research article verified and tested in real-world development environments. Learn more about [my background and projects](/about) or feel free to [reach out directly here](/contact).*

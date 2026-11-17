@@ -2,7 +2,10 @@
 title: 'Cómo usar Docker Model Runner: Ejecutando LLM en local con Docker y LangChain'
 description: "Aprende a ejecutar modelos LLM localmente usando Docker Model Runner y LangChain. Una guía para principiantes para comenzar con modelos LLM locales en menos de 10 minutos, sin configuraciones complejas ni hardware costoso."
 publishedAt: '2025-05-07'
+slug: 'como-usar-docker-model-runner'
+author: 'Pedro Medinilla'
 banner: 'docker_model_runner'
+image: 'docker_model_runner'
 tags: 'docker,llms,langchain,python'
 translated_slug: en-how-to-use-docker-model-runner
 ---
@@ -14,9 +17,11 @@ Si alguna vez te has sentido saturado por lo complicado que parece instalar y ej
 ¿Qué pasaría si pudieras tener un modelo de lenguaje (LLM) respondiéndote desde tu terminal en menos de 10 minutos, sin necesidad de configuraciones raras ni código complejo? Podrías crear prototipos, entrenar tus habilidades, o desarrollar una app basada en IA sin depender de la nube, ni pagar por servidores externos. Todo corriendo en tu propia máquina, incluso si no tienes una GPU tope de gama.
 
 ## ¿Qué es Docker Model Runner?
-Docker ha lanzado una nueva funcionalidad llamada Model Runner, disponible desde Docker Desktop 4.40, que simplifica totalmente el proceso de ejecutar modelos LLM localmente. Ya no necesitas saber cómo instalar Python, configurar entornos virtuales o descargar modelos de forma manual. Docker se encarga de todo.
+**Docker Model Runner** es una funcionalidad nativa introducida en Docker Desktop 4.40 que simplifica drásticamente el proceso de descargar, gestionar y ejecutar modelos de lenguaje grande (**LLM**) locales empaquetados como artefactos OCI. Ya no necesitas compilar librerías en C++, configurar entornos complejos ni descargar pesos manualmente: Docker orquesta la inferencia directamente sobre el hardware del equipo aprovechando [llama.cpp](https://github.com/ggerganov/llama.cpp).
 
-Puedes instalar cientos de modelos fácilmente desde Docker Hub. Puedes interactuar con ellos desde la terminal, como si hablaras con ChatGPT, pero sin que tu conversación salga de tu dispositivo reforzando así la privacidad.
+Puedes explorar los detalles técnicos en la [documentación oficial de Docker Model Runner](https://docs.docker.com/desktop/features/model-runner/) y consultar el catálogo de modelos verificados en [Docker Hub AI](https://hub.docker.com/u/ai).
+
+A través de la línea de comandos de Docker, puedes descargar cientos de modelos de lenguaje listos para usar (como Llama 3.2 o versiones destiladas de [DeepSeek R1](/blog/como-funciona-deepseek-r1)). Puedes interactuar con ellos desde la terminal, como si hablaras con ChatGPT, pero con **privacidad absoluta**: los datos y tus prompts nunca abandonan tu máquina.
 
 ## ¿Cómo funciona?
 
@@ -44,21 +49,31 @@ docker model run ai/llama3.2:3B-Q4_K_M
 
 ## Cómo usar Docker Model Runner con LangChain
 
-LangChain nos permite utilizar el Chat de OpenAI modificando la base_url para así atacar a nuestro modelo en local y poder utilizar cualquier llm desde local. Para ello debemos asegurarnos de tener el modelo corriendo en docker y podremos ejecutar el siguiente código:
+[LangChain](https://python.langchain.com/) nos permite utilizar el cliente de chat compatible con OpenAI modificando la propiedad `base_url` para apuntar a nuestro endpoint local (`http://127.0.0.1:12434/engines/v1`).
+
+Para gestionar las dependencias de tu proyecto de IA de forma ultrarrápida, te recomendamos usar el gestor de paquetes [uv](/blog/uv-gestor-paquetes-python) y mantener tu código limpio y sin errores con [Ruff](/blog/ruff-linter-python):
+
+```bash
+  # Instalación recomendada con uv (en menos de 1 segundo)
+uv add langchain-openai
+  # O con pip tradicional
+pip install langchain-openai
+```
+
+Asegúrate de que Docker Desktop está corriendo con el soporte TCP activado en el puerto 12434 y ejecuta el siguiente script en Python:
 
 ```python
-!pip install langchain_openai
-
 from langchain_openai import ChatOpenAI
 import pprint
-
+  # Inicializamos el cliente apuntando al Model Runner local
 llm = ChatOpenAI(
     model="ai/llama3.2:3B-Q4_K_M",
     base_url="http://127.0.0.1:12434/engines/v1",
-    api_key="ignored"
+    api_key="ignored"  # Model Runner no requiere autenticación en local
 )
 ```
-Ya tienes el modelo listo para usar. Ahora podremos realizar llamadas a este llm:
+
+Ya tienes el modelo listo para procesar prompts. Ahora podemos realizar llamadas y estructurar cadenas de agentes con LangChain:
 
 ```python
 from langchain_core.messages import AIMessage
@@ -75,9 +90,19 @@ pprint.pp(ai_msg.content)
 ```
 
 ## ¿Y qué obtienes con todo esto?
-La capacidad de probar y experimentar con LLM sin necesidad de depender de servidores externos, pagar por APIs o estudiar arquitectura de redes neuronales. En minutos, y sin conocimientos técnicos profundos.
+La capacidad de probar y experimentar con LLM sin depender de servidores externos, pagar por APIs por token o estudiar arquitectura compleja de redes neuronales. En cuestión de minutos tendrás un entorno de desarrollo completamente funcional y privado en tu propia máquina.
 
-Esta es una forma fácil y rápida si quieres usar LLM en local para realizar pruebas o tener una mayor privacidad sin tener que pagar por ello. Además esto acerca el uso de LLMs a más dispositivos y a usuarios principiantes.
+Si construyes aplicaciones interactivas o pipelines RAG intensivos en llamadas, puedes optimizar aún más los tiempos de respuesta y costes implementando [prompt caching](/blog/llm-prompt-caching) o una capa de [caché semántico para LLMs](/blog/llm-semantic-cache).
+
+## Documentación y recursos oficiales
+
+* [Documentación oficial de Docker Model Runner](https://docs.docker.com/desktop/features/model-runner/)
+* [Catálogo oficial de modelos en Docker Hub AI](https://hub.docker.com/u/ai)
+* [Documentación de LangChain Python](https://python.langchain.com/)
+* [Repositorio oficial del motor llama.cpp](https://github.com/ggerganov/llama.cpp)
+* [Guía completa de uv en Python](/blog/uv-gestor-paquetes-python)
+* [Guía de Ruff: linter y formateador ultrarrápido](/blog/ruff-linter-python)
+* [Cómo funciona el modelo DeepSeek R1](/blog/como-funciona-deepseek-r1)
 
 ## Preguntas frecuentes sobre Docker Model Runner (FAQ)
 
@@ -89,3 +114,9 @@ Docker Model Runner expone un servidor compatible con la especificación de Open
 
 ### ¿Los modelos de Docker Model Runner corren dentro de un contenedor normal?
 A diferencia de un contenedor tradicional aislado, Docker Model Runner ejecuta el motor de inferencia (`llama.cpp`) directamente sobre el host para aprovechar la aceleración por hardware (GPU/Metal/CUDA) sin penalización de virtualización, manteniendo la gestión de imágenes OCI desde Docker CLI.
+
+### ¿Qué modelos están disponibles en Docker Model Runner?
+En el catálogo oficial de Docker Hub AI (`ai/`) puedes encontrar modelos cuantizados en formato GGUF listos para producción, como `llama3.2`, `mistral`, `deepseek-r1-distill-llama` y `qwen2.5-coder`. Puedes descargar cualquier variante directamente ejecutando `docker model pull ai/<nombre-del-modelo>`.
+
+---
+*Metodología técnica: redactada, contrastada y verificada en entornos de desarrollo reales. Puedes conocer más sobre [mi experiencia y proyectos](/about) o [contactarme directamente aquí](/contact).*

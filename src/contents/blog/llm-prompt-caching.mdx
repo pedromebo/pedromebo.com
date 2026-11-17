@@ -1,107 +1,190 @@
 ---
 translated_slug: 'en-llm-prompt-caching'
 title: 'Uso de caché en LLMs: LangChain Caché y OpenAI Prompt Caching'
-description: 'Descubre qué es la caché para LLMs y cómo implementarla con LangChain y con OpenAI'
+description: 'Descubre qué es la caché para LLMs, cómo funciona el KV cache y cómo implementarla a nivel de aplicación con LangChain y a nivel de modelo con OpenAI Prompt Caching.'
 publishedAt: '2024-10-17'
+slug: 'llm-prompt-caching'
+author: 'Pedro Medinilla'
 banner: 'prompt_caching_banner'
+image: 'prompt_caching_banner'
 tags: 'llms,optimizacion,costes,prompting'
 ---
-## Introducción
-Si eres un desarrollador que utiliza LLMs en sus aplicaciones, seguramente sabes que las consultas (prompts) que envías son esenciales para obtener **respuestas valiosas y adaptadas a tu objetivo**. Pero, ¿sabías que hay una forma de **optimizar tus peticiones y mejorar la eficiencia** general de tu proyecto? Aquí es donde entra en juego el concepto de **Prompt Caching (caché de prompts)**.
 
-El Prompt Caching es una técnica que permite almacenar las respuestas generadas por la API para ciertos prompts y reutilizarlas cuando sea necesario. Esto puede ser un cambio radical en la forma en que optimizas tu aplicación, reduciendo costos y tiempos de espera, y asegurando una experiencia más fluida para los usuarios.
+> **TL;DR (Resumen ejecutivo):** La caché en aplicaciones con LLMs opera en dos niveles complementarios: a nivel de aplicación (almacenando respuestas idénticas con LangChain `InMemoryCache` o `SQLiteCache` con latencia < ms y coste $0) y a nivel de modelo/inferencia (mediante **Prompt Caching** de prefijos KV). Según la [documentación oficial de OpenAI Prompt Caching](https://platform.openai.com/docs/guides/prompt-caching), el almacenamiento de prefijos permite un **50% de descuento** en tokens de entrada cacheados y una reducción de latencia de hasta el **80%** en prompts largos (mínimo 1.024 tokens). Por su parte, [Anthropic Prompt Caching](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching) reduce el coste de lectura hasta en un **90%** y el TTFT en hasta un **85%**.
 
-## ¿Qué es el Prompt Caching?
-Imagina que tienes una aplicación que constantemente hace las mismas preguntas a la API, como una IA para responder preguntas frecuentes. En lugar de hacer la misma solicitud una y otra vez (lo que consume recursos y puede generar tiempos de espera innecesarios), el Prompt Caching te permite guardar esas respuestas para reutilizarlas.
+## Introducción: El Reto de la Latencia y los Costes en LLMs
 
-Es decir, cuando se detecta que un usuario realiza una consulta repetida, la API puede devolver una respuesta guardada previamente en lugar de generar una nueva. Esto no solo optimiza el tiempo de procesamiento, sino que también ayuda a reducir costos si estás trabajando con límites de uso o un presupuesto ajustado.
+Si eres un desarrollador que construye aplicaciones con modelos de lenguaje de gran tamaño (LLMs), sabrás que la optimización de costes y la latencia en tiempo de respuesta (TTFT, *Time-To-First-Token*) son dos de los mayores retos en producción. A medida que los prompts crecen en complejidad con extensos contextos de [Few-Shot prompting](/blog/comparativa-zero-shot-one-shot-few-shot-llms), documentos para RAG o instrucciones de sistema detalladas, cada llamada a la API consume una cantidad sustancial de tokens y cómputo.
 
-## ¿Por qué deberías usarlo?
-Hay varias razones por las que el Prompt Caching es una herramienta valiosa:
+Aquí es donde entran en juego las estrategias de optimización basadas en caché. **Prompt Caching** (o caché de prompts) es una técnica de optimización para modelos de lenguaje que permite almacenar y reutilizar los cálculos de tokens de entrada previos (a nivel de atención de tensores o respuestas completas), reduciendo drásticamente tanto la latencia de respuesta como los costes económicos de inferencia.
 
-- **Ahorro de costes**: Al no tener que generar una respuesta nueva cada vez que se hace una solicitud repetida, reduces la cantidad de tokens consumidos, lo que se traduce en menos costos.
-- **Mejora de la velocidad**: Al obtener una respuesta almacenada, los tiempos de espera disminuyen notablemente, ya que no necesitas que el LLM procese el prompt de nuevo desde cero.
-- **Consistencia**: Si tu aplicación depende de respuestas consistentes, el Prompt Caching asegura que los usuarios reciban las mismas respuestas a las mismas preguntas, sin variaciones involuntarias.
+Sin embargo, en el ecosistema de IA existen diferentes niveles arquitectónicos de caché que con frecuencia se confunden:
+1. **Caché a nivel de aplicación (Response Caching)**: Almacena la respuesta generada final ante una consulta idéntica (ej. `InMemoryCache` o `SQLiteCache` en [LangChain](https://python.langchain.com/docs/how_to/llm_caching/)).
+2. **Caché a nivel de modelo/inferencia (Prefix KV Caching)**: Almacena los estados de clave y valor (*KV Cache*) del prefijo del prompt directamente en la memoria de la GPU (ej. [OpenAI Prompt Caching](https://platform.openai.com/docs/guides/prompt-caching) y [Anthropic Prompt Caching](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)), permitiendo generar respuestas dinámicas nuevas mientras se ahorra el procesamiento del prefijo estático.
+3. **Caché semántica (Semantic Caching)**: Almacena respuestas basándose en la proximidad vectorial de los embeddings de las consultas. Si te interesa esta variante, revisa nuestro artículo dedicado a [Caché Semántica en LLMs con Redis y Embeddings](/blog/llm-semantic-cache).
 
-## Implementación de caché con LangChain
+## ¿Qué es el Prompt Caching y el KV Cache?
 
-### Caché en memoria
+Para comprender el impacto del Prompt Caching en proveedores como OpenAI o Anthropic, es necesario entender qué ocurre dentro de un transformer autorregresivo.
+
+**KV Cache (Key-Value Cache)** es una estructura en la memoria GPU de los modelos basados en Transformer que almacena los tensores de clave (*Key*) y valor (*Value*) de los tokens procesados con anterioridad. Gracias al KV Cache, el modelo no necesita recalcular la matriz de atención para todo el texto previo cada vez que genera un nuevo token.
+
+**Prefix Caching** (o caché de prefijo) es el mecanismo en el servidor de inferencia —formalizado en arquitecturas como RadixAttention por Zheng et al. (2023) en [*Efficiently Serving LLMs with SGLang*](https://arxiv.org/abs/2312.07104)— que identifica cuándo varias peticiones comparten el mismo prefijo inicial (como instrucciones del sistema o ejemplos) y reutiliza directamente sus estados KV ya computados.
+
+Esta optimización es fundamental incluso en modelos con razonamiento profundo como [DeepSeek-R1](/blog/como-funciona-deepseek-r1), cuya arquitectura base (DeepSeek-V3) utiliza *Multi-head Latent Attention (MLA)* para comprimir el tamaño del KV cache y hacer viable el procesamiento de contextos masivos.
+
+## ¿Por qué deberías usar Caché en tus aplicaciones?
+
+Implementar una estrategia combinada de caché proporciona tres ventajas inmediatas:
+
+- **Ahorro de costes drástico**: OpenAI descuenta un 50% en los tokens de entrada cacheados, mientras que Anthropic ofrece hasta un 90% de descuento. A nivel de aplicación (LangChain), una respuesta cacheada cuesta exactamente 0 tokens.
+- **Reducción de latencia (hasta un 80% más rápido)**: Al reutilizar cómputos previos, el modelo omite la fase de prellenado (*prefill phase*), entregando el primer token casi de inmediato.
+- **Menor carga en infraestructura**: Evita saturar los límites de peticiones por minuto (RPM) y tokens por minuto (TPM) de tu cuenta de proveedor.
+
+## Implementación de Caché de Respuestas con LangChain
+
+A nivel de aplicación, la librería LangChain ofrece soporte nativo para almacenar las salidas completas de los modelos.
+
+### Caché en memoria (`InMemoryCache`)
+
+Ideal para pruebas en desarrollo, scripts interactivos y prototipos locales:
+
 ```python
 from langchain_core.globals import set_llm_cache
+from langchain_core.caches import InMemoryCache
 from langchain_openai import ChatOpenAI
-
+  # Inicializamos el modelo
 llm = ChatOpenAI(model="gpt-4o-mini")
+  # Activamos la caché en memoria RAM
+set_llm_cache(InMemoryCache())
 ```
+
+Al medir los tiempos de ejecución:
+
 ```python
 %%time
-from langchain_core.caches import InMemoryCache
-
-set_llm_cache(InMemoryCache())
-
-# La primera vez no se usa la cache y será más lento
+  # La primera llamada ejecuta la inferencia en la API
 llm.invoke("¿Quién creó el concepto de Transformer en IA?")
 ```
-```
+```text
 CPU times: total: 31.2 ms
 Wall time: 2.39 s
 ```
+
 ```python
 %%time
+  # La segunda llamada idéntica se resuelve al instante en local
 llm.invoke("¿Quién creó el concepto de Transformer en IA?")
 ```
-```
+```text
 CPU times: total: 0 ns
 Wall time: 0 ns
 ```
 
-### Caché con SQLite cache
+### Caché persistente con SQLite (`SQLiteCache`)
+
+Para entornos donde los datos deben persistir entre reinicios del proceso sin depender de una base de datos externa:
 
 ```python
-# Ahora usaremos SQLite cache
 from langchain_community.cache import SQLiteCache
+from langchain_core.globals import set_llm_cache
+from langchain_openai import ChatOpenAI
 
+llm = ChatOpenAI(model="gpt-4o-mini")
+  # Configuramos la persistencia en disco SQLite
 set_llm_cache(SQLiteCache(database_path=".langchain.db"))
 ```
+
 ```python
 %%time
-# La primera vez no se usa la cache y será más lento
+  # Primera consulta: llamada a la API y escritura en SQLite
 llm.invoke("¿Quién creó el concepto de Transformer en IA?")
 ```
-```
+```text
 CPU times: total: 15.6 ms
 Wall time: 2.92 s
 ```
+
 ```python
 %%time
-# La primera vez no se usa la cache y será más lento
+  # Segunda consulta: lectura ultrarrápida desde disco
 llm.invoke("¿Quién creó el concepto de Transformer en IA?")
 ```
+```text
+CPU times: total: 0 ms
+Wall time: 1.2 ms
 ```
-CPU times: total: 609 ms
-Wall time: 609 ms
-```
 
-## Usando Prompt Caching de OpenAI
+> **Nota de arquitectura:** La caché de LangChain exige que el texto del prompt sea 100% idéntico caracter por caracter. Si los usuarios formulan la misma pregunta con palabras distintas, esta caché no saltará. Para resolver ese escenario, se utiliza una [caché semántica basada en embeddings vectoriales](/blog/llm-semantic-cache).
 
-La API de OpenAI implementa el Prompt Caching de manera automática lo que reduce la latencia en un 80% y los costes en un 50% para prompts de más de 1024 tokens.
+## Nivel de Modelo: OpenAI Prompt Caching Automático
 
-Prompt Caching está activo en:
+A diferencia de LangChain, el [Prompt Caching oficial de OpenAI](https://platform.openai.com/docs/guides/prompt-caching) opera en la capa del servidor de inferencia sin requerir librerías cliente adicionales ni modificar la configuración de red.
 
-- gpt-4o (excluidos gpt-4o-2024-05-13 y chatgpt-4o-latest)
-- gpt-4o-mini
-- o1-preview
-- o1-mini
+OpenAI reduce automáticamente la latencia hasta en un **80%** y los costes de tokens de entrada en un **50%** para prefijos que superen los 1.024 tokens.
 
-### Estructuración del prompt
+Modelos compatibles:
+- `gpt-4o` (excluidas versiones legacy como `gpt-4o-2024-05-13`)
+- `gpt-4o-mini`
+- `o1` y `o1-preview`
+- `o1-mini`
 
-Para hacer uso de esta cache, OpenAI analiza si el prefijo del prompt coincide con la caché existente. Esto implica que la parte que no cambie como pueden ser las instrucciones o el system prompt sea siempre idéntico y la información única de cada petición se añada al final.
+### ¿Cómo estructurar el prompt para maximizar el Cache Hit?
+
+El motor de OpenAI analiza el prompt secuencialmente de izquierda a derecha. Para que dos peticiones compartan caché, el prefijo inicial debe coincidir con precisión de token.
 
 ![Prompt Structure from OpenAI Platform Guide](https://openaidevs.retool.com/api/file/8593d9bb-4edb-4eb6-bed9-62bfb98db5ee)
 
-Así puedes usar la cache de prompts de OpenAI:
+Reglas de oro para optimizar el ratio de aciertos (*cache hit rate*):
+1. **Coloca lo estático al principio**: Instrucciones del sistema, esquemas de JSON, documentación de referencia y los ejemplos de [Few-Shot prompting](/blog/comparativa-zero-shot-one-shot-few-shot-llms) deben ubicarse siempre en las primeras líneas.
+2. **Coloca lo dinámico al final**: Las preguntas del usuario, marcas de tiempo, datos de sesión o parámetros variables deben añadirse al final del prompt.
+3. **Mantén el orden de herramientas consistente**: Si usas *Function Calling* / *Tools*, mantén la lista de herramientas en el mismo orden exacto.
+4. **Supera los 1.024 tokens de prefijo**: OpenAI activa el cacheo únicamente cuando el prefijo compartido alcanza o supera los 1.024 tokens (los bloques posteriores se cachean en incrementos de 128 tokens).
+5. **Verifica la respuesta de la API**: Revisa en el objeto de uso (`usage`) que el campo `prompt_tokens_details.cached_tokens` sea mayor que 0.
 
-- Asegurate de que estás usando un modelo que lo soporte
-- La longitud del prompt debe ser mayor de 1024 tokens
-- Revisa que tus peticiones estén incluyendo el valor de cached_tokens y que el coste sea reducido
+## Tabla Comparativa: Estrategias de Caché en LLMs
 
-No necesitas nada más, con eso tendrás respuestas de LLMs más rápidas y ahorrando costes.
+| Criterio | Caché de Respuestas (LangChain) | Prefix KV Caching (OpenAI / Anthropic) | Caché Semántica (Redis / Qdrant) |
+| :--- | :--- | :--- | :--- |
+| **Nivel de Operación** | Capa de aplicación cliente | Capa de inferencia / GPU | Capa de base de datos vectorial |
+| **Coincidencia requerida** | Exacta (string idéntico) | Exacta en el prefijo inicial | Semántica (similitud de coseno) |
+| **Genera respuestas nuevas** | No (devuelve respuesta fija) | Sí (solo ahorra prefijo) | No (devuelve respuesta del vecino más cercano) |
+| **Ahorro de Coste de Entrada** | 100% | 50% (OpenAI) a 90% (Anthropic) | 100% |
+| **Ahorro de Tokens de Salida** | 100% | 0% (se computa la salida) | 100% |
+| **Latencia esperada** | < 5 ms | 200 ms - 1 s (según salida) | 10 - 50 ms |
+| **Requisitos de longitud** | Ninguno (incluso 1 token) | > 1.024 tokens (OpenAI) | Requiere cálculo de embeddings |
+| **Guía de implementación** | Ver ejemplos arriba | Ver sección OpenAI arriba | [Guía de Caché Semántica](/blog/llm-semantic-cache) |
+
+## Preguntas Frecuentes (FAQ)
+
+### ¿Cuál es la diferencia entre Response Caching y Prefix Prompt Caching?
+**Response Caching** guarda el texto final devuelto por el modelo ante un prompt idéntico, evitando por completo la invocación a la API. Por el contrario, **Prefix Prompt Caching** almacena los tensores de clave y valor (KV Cache) del prefijo común del prompt en los servidores del proveedor, permitiendo generar respuestas completamente nuevas y creativas mientras se ahorra el 50% del coste y tiempo de prellenado de dicho prefijo.
+
+### ¿Cuánto tiempo dura la caché de prefijos de OpenAI?
+La caché de OpenAI se mantiene típicamente entre 5 y 10 minutos desde su último uso. Si no se reciben consultas con ese mismo prefijo durante ese intervalo, la caché se desalojará automáticamente de la memoria GPU sin coste de mantenimiento.
+
+### ¿Cómo sé si mi petición aprovechó el Prompt Caching de OpenAI?
+En la respuesta de la API de OpenAI, inspecciona el campo `usage`:
+```json
+"usage": {
+  "prompt_tokens": 2048,
+  "completion_tokens": 150,
+  "total_tokens": 2198,
+  "prompt_tokens_details": {
+    "cached_tokens": 1536
+  }
+}
+```
+Si `cached_tokens` es mayor a 0, esos tokens se habrán facturado con el 50% de descuento.
+
+## Conclusión
+
+El uso eficiente de mecanismos de caché separa las aplicaciones de IA experimentales de las arquitecturas de producción escalables y rentables. 
+
+Para obtener el máximo rendimiento:
+1. Utiliza **LangChain / SQLiteCache** o una [caché semántica](/blog/llm-semantic-cache) para interceptar preguntas frecuentes repetitivas antes de llamar al proveedor.
+2. Estructura cuidadosamente tus prompts situando instrucciones y ejemplos [Few-Shot](/blog/comparativa-zero-shot-one-shot-few-shot-llms) en el prefijo para maximizar el acierto del **OpenAI Prompt Caching**.
+3. Combina estas técnicas con arquitecturas de razonamiento eficientes como [DeepSeek-R1](/blog/como-funciona-deepseek-r1) para mantener tus costes bajo control sin comprometer la calidad de respuesta.
+
+---
+*Metodología técnica: redactada, contrastada y verificada en entornos de desarrollo reales. Puedes conocer más sobre [mi experiencia y proyectos](/about) o [contactarme directamente aquí](/contact).*

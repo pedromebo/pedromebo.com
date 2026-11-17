@@ -239,6 +239,12 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
     }
   });
 
+  if ('error' in mdxSource && mdxSource.error) {
+    throw new Error(
+      `Error compiling MDX for short slug "${slug.join('/')}": ${(mdxSource.error as Error).message}`
+    );
+  }
+
   return {
     props: {
       frontmatter,
